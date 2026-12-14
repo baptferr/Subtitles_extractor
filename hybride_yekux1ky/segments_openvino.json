@@ -1,0 +1,937 @@
+{
+  "media": "C:\\Users\\Baba\\Code\\Subtitles_extractor\\Los delincuentes - Regarder le film complet ARTE_00-07-40.000_00-17-40.000_piste0.wav",
+  "debut": 0,
+  "duree": 600.0,
+  "origine": 460,
+  "langue": "es",
+  "modele": "whisper-medium-fp16-ov",
+  "chargement_s": 35.393809199973475,
+  "transcription_s": 159.66726219997508,
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 1.2799999713897705,
+      "text": "¿Qué te me traes?"
+    },
+    {
+      "start": 1.2799999713897705,
+      "end": 3.2799999713897705,
+      "text": "Ahora te tengo que dar..."
+    },
+    {
+      "start": 5.279999732971191,
+      "end": 7.279999732971191,
+      "text": "...los balances para el toro."
+    },
+    {
+      "start": 9.59999942779541,
+      "end": 12.59999942779541,
+      "text": "Caja 2, 485, 225."
+    },
+    {
+      "start": 29.29,
+      "end": 30.29,
+      "text": "Barba."
+    },
+    {
+      "start": 30.29,
+      "end": 31.29,
+      "text": "¿Puesame?"
+    },
+    {
+      "start": 33.29,
+      "end": 36.29,
+      "text": "Caja 4, 511.511."
+    },
+    {
+      "start": 36.29,
+      "end": 38.29,
+      "text": "Del Toro, ¿cómo le va?"
+    },
+    {
+      "start": 38.29,
+      "end": 39.29,
+      "text": "María Negla."
+    },
+    {
+      "start": 39.29,
+      "end": 40.29,
+      "text": "Del Toro."
+    },
+    {
+      "start": 42.29,
+      "end": 43.29,
+      "text": "Hernández Branco."
+    },
+    {
+      "start": 43.29,
+      "end": 44.29,
+      "text": "¿Cómo le va?"
+    },
+    {
+      "start": 44.29,
+      "end": 45.29,
+      "text": "Ignardi."
+    },
+    {
+      "start": 45.29,
+      "end": 46.29,
+      "text": "Del Toro."
+    },
+    {
+      "start": 46.29,
+      "end": 47.29,
+      "text": "Ivanchú."
+    },
+    {
+      "start": 47.29,
+      "end": 48.29,
+      "text": "Del Toro, ¿cómo le va?"
+    },
+    {
+      "start": 58.76,
+      "end": 72.9199998474121,
+      "text": "No, no, no."
+    },
+    {
+      "start": 73.01,
+      "end": 75.01,
+      "text": "No entiendo esto, che."
+    },
+    {
+      "start": 75.01,
+      "end": 77.01,
+      "text": "¿Qué tal? ¿Qué tal?"
+    },
+    {
+      "start": 77.01,
+      "end": 80.01,
+      "text": "No sé si está mal puesto el nombre,"
+    },
+    {
+      "start": 80.01,
+      "end": 84.01,
+      "text": "porque coincide con la firma de otro cliente."
+    },
+    {
+      "start": 84.01,
+      "end": 86.01,
+      "text": "Mira."
+    },
+    {
+      "start": 86.01,
+      "end": 89.01,
+      "text": "Espérame un momento, señor. Gracias."
+    },
+    {
+      "start": 91.01,
+      "end": 93.01,
+      "text": "¿Marioneta?"
+    },
+    {
+      "start": 93.01,
+      "end": 96.01,
+      "text": "Mira, acá hay una clienta que está con el che aquí."
+    },
+    {
+      "start": 96.01,
+      "end": 98.01,
+      "text": "Ya te vi."
+    },
+    {
+      "start": 98.01,
+      "end": 100.01,
+      "text": "¿Qué tal?"
+    },
+    {
+      "start": 102.96,
+      "end": 106.96,
+      "text": "No tengo un cuello de esto, que hay un problema acá en las raja 3 y 4."
+    },
+    {
+      "start": 106.96,
+      "end": 107.96,
+      "text": "No te coinciden?"
+    },
+    {
+      "start": 107.96,
+      "end": 109.96,
+      "text": "No me coinciden acá con la raja 3 y 4."
+    },
+    {
+      "start": 112.96,
+      "end": 115.96,
+      "text": "Esto es una cuestión de protocolos, señor."
+    },
+    {
+      "start": 117.96,
+      "end": 120.96,
+      "text": "Pero ahí va a hablar con las referencias, señoras."
+    },
+    {
+      "start": 120.96,
+      "end": 121.96,
+      "text": "No, de nada."
+    },
+    {
+      "start": 121.96,
+      "end": 122.96,
+      "text": "Está pasando."
+    },
+    {
+      "start": 122.96,
+      "end": 123.96,
+      "text": "¿Quién es el comunico directivo?"
+    },
+    {
+      "start": 123.96,
+      "end": 124.96,
+      "text": "Hola."
+    },
+    {
+      "start": 124.96,
+      "end": 125.96,
+      "text": "¿Qué tal? ¿Cómo le va?"
+    },
+    {
+      "start": 125.96,
+      "end": 126.96,
+      "text": "Todo bien, querida."
+    },
+    {
+      "start": 126.96,
+      "end": 127.96,
+      "text": "Me alegro."
+    },
+    {
+      "start": 127.96,
+      "end": 128.95999999999998,
+      "text": "Bueno."
+    },
+    {
+      "start": 128.95999999999998,
+      "end": 130.95999999999998,
+      "text": "La pregunta es la siguiente."
+    },
+    {
+      "start": 130.95999999999998,
+      "end": 131.95999999999998,
+      "text": "¿Veniste a esperar a mí?"
+    },
+    {
+      "start": 132.85,
+      "end": 135.24999985694885,
+      "text": "No, retírate, no hay problema. Gracias."
+    },
+    {
+      "start": 135.92999992370605,
+      "end": 140.24999961853027,
+      "text": "¿Esta firma... estamos seguras de que es su firma?"
+    },
+    {
+      "start": 140.24999961853027,
+      "end": 144.32999954223632,
+      "text": "Sí, sí, seguro. No necesito los lentes."
+    },
+    {
+      "start": 144.32999954223632,
+      "end": 147.32999954223632,
+      "text": "La conozco, la reconozco de memoria."
+    },
+    {
+      "start": 147.71,
+      "end": 150.62999983787537,
+      "text": "Y no tiene, así, capaz otra..."
+    },
+    {
+      "start": 150.71,
+      "end": 151.71,
+      "text": "No, no, no."
+    },
+    {
+      "start": 152.78999992370606,
+      "end": 153.78999992370606,
+      "text": "Años."
+    },
+    {
+      "start": 153.86999984741212,
+      "end": 155.78999992370606,
+      "text": "Está bien. Bueno."
+    },
+    {
+      "start": 155.86999984741212,
+      "end": 158.59000011444093,
+      "text": "Mire, me espera un cachito acá."
+    },
+    {
+      "start": 158.67000003814698,
+      "end": 159.67000003814698,
+      "text": "¿A dónde?"
+    },
+    {
+      "start": 159.74999996185304,
+      "end": 161.59000011444093,
+      "text": "Ese puede sentar donde guste."
+    },
+    {
+      "start": 161.67000003814698,
+      "end": 163.71,
+      "text": "Siéntese acá que ahora la hago pasar."
+    },
+    {
+      "start": 163.78999992370606,
+      "end": 164.78999992370606,
+      "text": "Bueno."
+    },
+    {
+      "start": 164.86999984741212,
+      "end": 165.86999984741212,
+      "text": "Mira lo que pasó."
+    },
+    {
+      "start": 165.94999977111817,
+      "end": 169.47000022888184,
+      "text": "En el registro de firmas del banco aparecen las dos firmas,"
+    },
+    {
+      "start": 169.5500001525879,
+      "end": 171.78999992370606,
+      "text": "son idénticas, si puedes observar."
+    },
+    {
+      "start": 171.86999984741212,
+      "end": 172.86999984741212,
+      "text": "Sí."
+    },
+    {
+      "start": 172.94999977111817,
+      "end": 176.02999969482423,
+      "text": "Y esta nombre, José Marce Crivilone."
+    },
+    {
+      "start": 176.02999969482423,
+      "end": 178.4299993133545,
+      "text": "Es exacta la firma, en los sol cheque está..."
+    },
+    {
+      "start": 178.46,
+      "end": 179.46,
+      "text": "Todo igual acá."
+    },
+    {
+      "start": 184.90000005722047,
+      "end": 185.90000005722047,
+      "text": "Ni la misma firma."
+    },
+    {
+      "start": 187.53999992370606,
+      "end": 188.53999992370606,
+      "text": "¿Sigue siendo cliente?"
+    },
+    {
+      "start": 188.81999965667725,
+      "end": 189.81999965667725,
+      "text": "Sí."
+    },
+    {
+      "start": 190.49999996185304,
+      "end": 191.49999996185304,
+      "text": "¿Lo llamaste?"
+    },
+    {
+      "start": 191.81999965667725,
+      "end": 192.81999965667725,
+      "text": "No."
+    },
+    {
+      "start": 194.21999927520753,
+      "end": 195.22000022888184,
+      "text": "Llámalo."
+    },
+    {
+      "start": 207.71,
+      "end": 212.15000005722047,
+      "text": "Hola, este es un mensaje para José Marcio Cribilone."
+    },
+    {
+      "start": 212.15000005722047,
+      "end": 214.90999980926514,
+      "text": "Lo estoy llamando del Banco Social Cooperativo."
+    },
+    {
+      "start": 214.90999980926514,
+      "end": 218.18999954223634,
+      "text": "Le voy a pedir que se comunique de manera urgente con nosotros."
+    },
+    {
+      "start": 218.18999954223634,
+      "end": 219.94999977111817,
+      "text": "Mi nombre es Marianela Barba."
+    },
+    {
+      "start": 219.94999977111817,
+      "end": 224.47000022888184,
+      "text": "Y el teléfono del banco es 43617252."
+    },
+    {
+      "start": 224.47000022888184,
+      "end": 226.4299993133545,
+      "text": "El interno es 748."
+    },
+    {
+      "start": 226.4299993133545,
+      "end": 227.5899991607666,
+      "text": "Muchas gracias."
+    },
+    {
+      "start": 234.94999977111817,
+      "end": 236.149998626709,
+      "text": "Increíble esto."
+    },
+    {
+      "start": 237.02,
+      "end": 238.26000000953675,
+      "text": "A ver, eh..."
+    },
+    {
+      "start": 238.61999990463258,
+      "end": 240.26000000953675,
+      "text": "Pasadme un papel, por favor."
+    },
+    {
+      "start": 240.74000002861024,
+      "end": 242.98000003814698,
+      "text": "A ver, señora, tenga la gentileza."
+    },
+    {
+      "start": 243.05999996185304,
+      "end": 244.09999992370606,
+      "text": "Me firma acá, por favor."
+    },
+    {
+      "start": 244.17999984741212,
+      "end": 245.5799994659424,
+      "text": "Ajá, de acuerdo."
+    },
+    {
+      "start": 256.29999877929686,
+      "end": 257.29999877929686,
+      "text": "Sí, son iguales."
+    },
+    {
+      "start": 257.3799987030029,
+      "end": 258.7800002288818,
+      "text": "Claro, si son toda la vida simpáticas."
+    },
+    {
+      "start": 258.8600001525879,
+      "end": 260.8600001525879,
+      "text": "No, no, no, señora, eh... A ver..."
+    },
+    {
+      "start": 261.45999862670897,
+      "end": 263.09999992370604,
+      "text": "Nosotros no vamos a poder recibir este cheque"
+    },
+    {
+      "start": 263.1799998474121,
+      "end": 265.25999977111815,
+      "text": "hasta tanto no aclaremos esta situación."
+    },
+    {
+      "start": 265.25999977111815,
+      "end": 267.25999977111815,
+      "text": "o sea, tenemos otro cliente..."
+    },
+    {
+      "start": 267.65,
+      "end": 270.9699999332428,
+      "text": "con una firma aparentemente igual a la suya, ¿me entiendes?"
+    },
+    {
+      "start": 271.04999985694883,
+      "end": 272.65,
+      "text": "O sea, en el registro del banco"
+    },
+    {
+      "start": 272.72999992370603,
+      "end": 277.5700000762939,
+      "text": "figuran la firma del señor, de otro cliente, digamos,"
+    },
+    {
+      "start": 277.65,
+      "end": 278.61000003814695,
+      "text": "en lugar de la suya."
+    },
+    {
+      "start": 278.689999961853,
+      "end": 281.2499994277954,
+      "text": "Pero creo que el problema no es mío, es de ustedes,"
+    },
+    {
+      "start": 281.32999935150144,
+      "end": 284.8499988555908,
+      "text": "porque, la verdad, toda la vida he firmado así."
+    },
+    {
+      "start": 284.92999877929685,
+      "end": 286.0900005340576,
+      "text": "Hay gente que tiene la misma letra"
+    },
+    {
+      "start": 286.17000045776365,
+      "end": 288.5299991607666,
+      "text": "como una gente que tenga la misma firma."
+    },
+    {
+      "start": 288.60999908447263,
+      "end": 290.20999946594236,
+      "text": "Eso es una tontería."
+    },
+    {
+      "start": 290.2899993896484,
+      "end": 293.0099987030029,
+      "text": "Pero, señora, esto es la primera vez que nos pasa."
+    },
+    {
+      "start": 293.08999862670896,
+      "end": 295.08999862670896,
+      "text": "Hay gente que tiene la misma voz."
+    },
+    {
+      "start": 295.08999862670896,
+      "end": 298.08999862670896,
+      "text": "¿Qué tiene que ver?"
+    },
+    {
+      "start": 298.46,
+      "end": 302.46,
+      "text": "La gente tiene la misma vida."
+    },
+    {
+      "start": 302.46,
+      "end": 303.46,
+      "text": "Bueno ya, María Lera."
+    },
+    {
+      "start": 303.46,
+      "end": 307.46,
+      "text": "Señora, escúcheme, esto tenemos que investigarlo, ¿me entiendes?"
+    },
+    {
+      "start": 307.46,
+      "end": 310.46,
+      "text": "Déjenos el cheque, nosotros vamos a resolver la situación"
+    },
+    {
+      "start": 310.46,
+      "end": 312.46,
+      "text": "y después ustedes van a poder depositarlo."
+    },
+    {
+      "start": 313.43,
+      "end": 314.9499999809265,
+      "text": "Pero yo me tengo que retirar."
+    },
+    {
+      "start": 314.9499999809265,
+      "end": 316.67000000953675,
+      "text": "Un placer. Acompañale a la señora."
+    },
+    {
+      "start": 316.67000000953675,
+      "end": 318.66999977111817,
+      "text": "Sí, está bien."
+    },
+    {
+      "start": 319.66999977111817,
+      "end": 321.66999977111817,
+      "text": "Me acompaña para acá, sin dudar."
+    },
+    {
+      "start": 328.99,
+      "end": 329.99,
+      "text": "¿Fumas?"
+    },
+    {
+      "start": 329.99,
+      "end": 330.99,
+      "text": "No, dejé."
+    },
+    {
+      "start": 330.99,
+      "end": 335.99,
+      "text": "¿En qué momento dejaste? Si ayer fumamos después de almorzar."
+    },
+    {
+      "start": 335.99,
+      "end": 336.99,
+      "text": "Ahí dejé."
+    },
+    {
+      "start": 336.99,
+      "end": 337.99,
+      "text": "¡Qué voluntad!"
+    },
+    {
+      "start": 337.99,
+      "end": 340.99,
+      "text": "¿Cómo es la decisión?"
+    },
+    {
+      "start": 340.99,
+      "end": 345.99,
+      "text": "¿Te tomaste alguna pastilla, parches, algo?"
+    },
+    {
+      "start": 345.99,
+      "end": 347.99,
+      "text": "No, nada."
+    },
+    {
+      "start": 347.99,
+      "end": 350.99,
+      "text": "¿Comeando uno?"
+    },
+    {
+      "start": 350.99,
+      "end": 353.99,
+      "text": "Ay, chavillo, pero nada."
+    },
+    {
+      "start": 353.99,
+      "end": 354.99,
+      "text": "¿Estás seguro?"
+    },
+    {
+      "start": 354.99,
+      "end": 355.99,
+      "text": "Sí."
+    },
+    {
+      "start": 358.04,
+      "end": 362.04,
+      "text": "Gracias por ver el video."
+    },
+    {
+      "start": 373.045,
+      "end": 376.045,
+      "text": "Me quedé pensando, es verdad que ya nadie escucha el contestador."
+    },
+    {
+      "start": 377.045,
+      "end": 379.045,
+      "text": "Vaya, tengo que seguir llamando."
+    },
+    {
+      "start": 379.045,
+      "end": 381.045,
+      "text": "Sí, llama a lo mejor."
+    },
+    {
+      "start": 387.83,
+      "end": 388.83,
+      "text": "¿Otro?"
+    },
+    {
+      "start": 389.33,
+      "end": 390.83,
+      "text": "O sea, morí del toro."
+    },
+    {
+      "start": 390.83,
+      "end": 391.83,
+      "text": "Ah sí, usted no."
+    },
+    {
+      "start": 391.83,
+      "end": 393.83,
+      "text": "Usted es inmortal, Morán."
+    },
+    {
+      "start": 394.83,
+      "end": 396.83,
+      "text": "Me encanta fumar un helo salilo."
+    },
+    {
+      "start": 396.83,
+      "end": 398.83,
+      "text": "Sobre todo ahora que hay que salir para poder fumar."
+    },
+    {
+      "start": 400.83,
+      "end": 402.83,
+      "text": "Antes se podía fumar en el banco,"
+    },
+    {
+      "start": 402.83,
+      "end": 405.83,
+      "text": "el restaurante, el avión, la oficina."
+    },
+    {
+      "start": 406.83,
+      "end": 408.83,
+      "text": "Todo era una gran nube de humo."
+    },
+    {
+      "start": 408.83,
+      "end": 409.83,
+      "text": "Bien tóxica."
+    },
+    {
+      "start": 409.83,
+      "end": 411.83,
+      "text": "Y a nadie le importaba."
+    },
+    {
+      "start": 411.83,
+      "end": 413.83,
+      "text": "¿Sabes por qué?"
+    },
+    {
+      "start": 413.83,
+      "end": 415.83,
+      "text": "Porque todo el mundo fumaba."
+    },
+    {
+      "start": 415.83,
+      "end": 416.83,
+      "text": "No sé."
+    },
+    {
+      "start": 416.96,
+      "end": 419.96,
+      "text": "Yo soy un ex fumador, soy de otra generación."
+    },
+    {
+      "start": 420.96,
+      "end": 423.96,
+      "text": "Yo soy un viejo conservador, que añora esa época."
+    },
+    {
+      "start": 425.96,
+      "end": 427.96,
+      "text": "Cosábamos de mayor libertad."
+    },
+    {
+      "start": 428.96,
+      "end": 431.96,
+      "text": "¿Puedes decir que había más libertad, Rolando?"
+    },
+    {
+      "start": 432.96,
+      "end": 437.96,
+      "text": "No, tenés razón. No había más libertad, pero se podía fumar en cualquier parte."
+    },
+    {
+      "start": 437.96,
+      "end": 439.96,
+      "text": "¿Cuándo dejó de fumar usted?"
+    },
+    {
+      "start": 447.71,
+      "end": 449.71,
+      "text": "Este es el último."
+    },
+    {
+      "start": 468.71,
+      "end": 470.71,
+      "text": "¿Y nadie? ¿No me cubríis?"
+    },
+    {
+      "start": 470.71,
+      "end": 472.71,
+      "text": "¿No me veis que estoy ocupado?"
+    },
+    {
+      "start": 472.71,
+      "end": 474.71,
+      "text": "Por favor, te pido que te oiga hablar con el Loro."
+    },
+    {
+      "start": 474.71,
+      "end": 476.71,
+      "text": "¿No puede ser en otro momento?"
+    },
+    {
+      "start": 476.86,
+      "end": 478.86,
+      "text": "Está llegando caudales, tengo que bajar con Morán."
+    },
+    {
+      "start": 478.86,
+      "end": 480.86,
+      "text": "Cerrar la caja y que te esperen ahí."
+    },
+    {
+      "start": 480.86,
+      "end": 482.86,
+      "text": "No, hay con muchas personas, por favor, que me tengo que ir a sacar ahí."
+    },
+    {
+      "start": 482.86,
+      "end": 484.86,
+      "text": "Hace mil años que no hago caja, no me pidas eso."
+    },
+    {
+      "start": 484.86,
+      "end": 487.86,
+      "text": "Por favor ahí, en el cierre te pido."
+    },
+    {
+      "start": 488.86,
+      "end": 489.86,
+      "text": "¿Hay cambio?"
+    },
+    {
+      "start": 489.86,
+      "end": 490.86,
+      "text": "Sí, sí, ahí."
+    },
+    {
+      "start": 491.86,
+      "end": 492.86,
+      "text": "Gracias."
+    },
+    {
+      "start": 494.86,
+      "end": 495.86,
+      "text": "¿Morán?"
+    },
+    {
+      "start": 495.86,
+      "end": 496.86,
+      "text": "¿Morán?"
+    },
+    {
+      "start": 500.86,
+      "end": 501.86,
+      "text": "Sí, adelante."
+    },
+    {
+      "start": 506.51,
+      "end": 508.51,
+      "text": "¿Qué pasa, Román?"
+    },
+    {
+      "start": 508.51,
+      "end": 510.51,
+      "text": "Disculpe, el parón. Me tengo que retirar."
+    },
+    {
+      "start": 510.51,
+      "end": 512.51,
+      "text": "¿A dónde se debe? Se me cae hasta acá."
+    },
+    {
+      "start": 514.51,
+      "end": 516.51,
+      "text": "Le había dicho que me sacaran el cuello."
+    },
+    {
+      "start": 516.51,
+      "end": 518.51,
+      "text": "¿En fin?"
+    },
+    {
+      "start": 518.51,
+      "end": 520.51,
+      "text": "¿Cuánto ha sacado ese cuello?"
+    },
+    {
+      "start": 520.51,
+      "end": 522.51,
+      "text": "No, no mucho, pero no soporto más. No puedo dormir."
+    },
+    {
+      "start": 522.51,
+      "end": 524.51,
+      "text": "¿Quién se queda en su lugar?"
+    },
+    {
+      "start": 524.51,
+      "end": 526.51,
+      "text": "Ignarri. Ya está en la casa."
+    },
+    {
+      "start": 526.51,
+      "end": 528.51,
+      "text": "Bueno, ¿es para firmar el arquero?"
+    },
+    {
+      "start": 528.51,
+      "end": 530.51,
+      "text": "Sí, sí."
+    },
+    {
+      "start": 530.51,
+      "end": 532.51,
+      "text": "¿En fin de semana largo dónde va?"
+    },
+    {
+      "start": 532.51,
+      "end": 534.51,
+      "text": "No, no. Me quiero que no hace."
+    },
+    {
+      "start": 534.51,
+      "end": 535.51,
+      "text": "¿Vos volviste?"
+    },
+    {
+      "start": 535.51,
+      "end": 536.51,
+      "text": "No, no volviste."
+    },
+    {
+      "start": 536.51,
+      "end": 536.9399999999999,
+      "text": "Me pides el pan."
+    },
+    {
+      "start": 536.94,
+      "end": 538.94,
+      "text": "Bueno, gracias."
+    },
+    {
+      "start": 543.0199999237061,
+      "end": 548.0199999237061,
+      "text": "$219.26 por 25 años."
+    },
+    {
+      "start": 549.900000038147,
+      "end": 552.900000038147,
+      "text": "$324.900."
+    },
+    {
+      "start": 557.8999990844727,
+      "end": 560.8999990844727,
+      "text": "$324.900."
+    },
+    {
+      "start": 563.2599996948243,
+      "end": 565.8999990844727,
+      "text": "Ignar, dame la vuelta. Gracias."
+    },
+    {
+      "start": 565.8999990844727,
+      "end": 566.8999990844727,
+      "text": "Se debe sonar."
+    },
+    {
+      "start": 567.03,
+      "end": 569.03,
+      "text": "50, que es a 4."
+    },
+    {
+      "start": 597.03,
+      "end": 597.38,
+      "text": "¡Suscribete!"
+    },
+    {
+      "start": 597.38,
+      "end": 598.38,
+      "text": "No te preocupes."
+    }
+  ]
+}

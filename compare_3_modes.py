@@ -6,6 +6,7 @@ import statistics
 import subprocess
 import sys
 import tempfile
+from itertools import groupby
 from pathlib import Path
 from time import perf_counter
 
@@ -264,63 +265,63 @@ def srt(segments, debut, duree):
     return "".join(blocs)
 
 
+def duree_hms(secondes):
+    heures, reste = divmod(round(secondes), 3600)
+    minutes, secondes = divmod(reste, 60)
+    return f"{heures:02}:{minutes:02}:{secondes:02}"
+
+
+TAUX = 16000
+DUREE_BLOC = 120  # secondes d’audio par appel au moteur
+SEUIL_REPLIQUES = 5
+SEUIL_MOT = 10
+
+
 class Progression:
-    def __init__(self, appareil, depart, duree):
-        self.appareil = appareil
+    def __init__(self, appareil, essai, depart, duree):
         self.depart = depart
         self.duree = duree
-        self.palier = 0
-        print(f"{appareil} | transcription de {duree:.1f} s d’audio", flush=True)
+        self.debut_calcul = perf_counter()
+        print(f"\n{appareil} · {essai} · {duree:.1f} s d’audio", flush=True)
+        print("   Bloc | Avanc. | Audio (s) |    Fin (film) | Calcul bloc (s) |"
+              "   Écoulé |  Restant | Répétitions (film)", flush=True)
+        self.afficher(0, 0, None, [])
 
-    def actualiser(self, position):
-        position = min(max(position, 0), self.duree)
-        palier = int(20 * position / self.duree)
-        if palier <= self.palier or palier >= 20:
-            return  # Le code appelant annonce déjà 100 % au retour du moteur.
-        self.palier = palier
-        repere = stamp(round((self.depart + position) * 1000))
-        print(f"{self.appareil} | seuil {palier * 5} % | audio {position:.1f} / "
-              f"{self.duree:.1f} s | film {repere}", flush=True)
-
-
-def blocs_audio(audio):
-    """Privilégier un creux sonore près de la frontière, sans perdre d’échantillons."""
-    import numpy as np
-    taux = 16000
-    taille = max(30 * taux, (len(audio) + 19) // 20)
-    debut = 0
-    while debut < len(audio):
-        fin = min(debut + taille, len(audio))
-        if fin < len(audio):
-            # Éviter un minuscule dernier bloc et chercher une coupure calme à ±1 s.
-            if len(audio) - fin < 2 * taux:
-                fin = len(audio)
-            else:
-                fenetre = audio[fin - taux:fin + taux].reshape(-1, 320)
-                energie = np.mean(fenetre * fenetre, axis=1)
-                fin += int(np.argmin(energie)) * 320 + 160 - taux
-        yield debut, fin
-        debut = fin
+    def afficher(self, numero, position, calcul, alertes):
+        ecoule = perf_counter() - self.debut_calcul
+        restant = duree_hms(ecoule * (self.duree - position) / position) if position else "—"
+        fin_film = stamp(round((self.depart + position) * 1000))
+        duree_bloc = "—" if calcul is None else f"{calcul:.2f}"
+        reperes = ", ".join(stamp(round((self.depart + t) * 1000)) for t in alertes)
+        print(f"{numero:7} | {position / self.duree:6.1%} | {position:9.1f} | {fin_film:>13} | "
+              f"{duree_bloc:>15} | {duree_hms(ecoule):>8} | {restant:>8} | {reperes or '—'}", flush=True)
 
 
-def grouper_mots(mots):
-    """Former de courtes répliques, bornées par les mots effectivement alignés."""
-    groupes = []
-    texte = []
-    debut = fin = 0.0
-    for a, b, mot in mots:
-        if not mot.strip():
-            continue
-        if texte and (a - fin >= 0.65 or b - debut > 5 or len(" ".join(texte)) + len(mot) > 78):
-            groupes.append((debut, fin, " ".join(texte)))
-            texte = []
-        if not texte:
-            debut = a
-        texte.append(mot.strip())
-        fin = b
-    if texte:
-        groupes.append((debut, fin, " ".join(texte)))
-    return groupes
+class DetectionBoucles:
+    """Signaler le premier segment de chaque série, même à cheval sur deux blocs."""
+    def __init__(self):
+        self.precedente = []
+        self.nombre = 0
+        self.debut_serie = 0.0
+
+    def examiner(self, segments):
+        alertes = set()
+        for debut, _, texte in segments:
+            mots = re.findall(r"[^\W_]+", texte.casefold())
+            if not mots:
+                continue
+            if mots != self.precedente:
+                self.precedente = mots
+                self.nombre = 0
+                self.debut_serie = debut
+            self.nombre += 1
+            if self.nombre == SEUIL_REPLIQUES:
+                alertes.add(self.debut_serie)
+            for _, repetitions in groupby(mots):
+                if sum(1 for _ in repetitions) >= SEUIL_MOT:
+                    alertes.add(debut)
+                    break
+        return sorted(alertes)
 
 
 def charger(appareil, args, chemin_modele):
@@ -328,53 +329,49 @@ def charger(appareil, args, chemin_modele):
         from faster_whisper import WhisperModel
         modele = WhisperModel(str(chemin_modele), device="cpu", compute_type="int8")
 
-        def transcrire_fw(audio, suivi=None):
-            segments, _ = modele.transcribe(audio, language=args.langue_film, task="transcribe",
-                                            word_timestamps=args.calage_mots)
-            # faster-whisper exécute la transcription lors du parcours des segments.
-            resultat = []
-            for s in segments:
-                if args.calage_mots and s.words:
-                    resultat.extend(grouper_mots((w.start, w.end, w.word) for w in s.words))
-                else:
-                    resultat.append((s.start, s.end, s.text))
-                if suivi is not None:
-                    suivi.actualiser(s.end)
-            return resultat
+        def decoder_fw(audio):
+            segments, _ = modele.transcribe(audio, language=args.langue_film, task="transcribe")
+            return [(s.start, s.end, s.text) for s in segments]
 
-        return transcrire_fw
+        return decoder_fw
 
     import openvino_genai as genai
-    if args.calage_mots:
-        pipeline_asr = getattr(genai, "ASRPipeline", genai.WhisperPipeline)
-        pipe = pipeline_asr(str(chemin_modele), appareil, word_timestamps=True)
-    else:
-        pipe = genai.WhisperPipeline(str(chemin_modele), appareil)
+    pipe = genai.WhisperPipeline(str(chemin_modele), appareil)
 
-    def transcrire_openvino(audio, suivi=None):
-        options = {"word_timestamps": True} if args.calage_mots else {}
-        sorties = []
-        for debut, fin in blocs_audio(audio):
-            resultat = pipe.generate(audio[debut:fin], language=f"<|{args.langue_film}|>",
-                                     task="transcribe", return_timestamps=True, **options)
-            segments = segments_openvino(resultat)
-            if args.calage_mots and resultat.words:
-                mots = resultat.words[0] if isinstance(resultat.words[0], (list, tuple)) else resultat.words
-                if mots and all(w.start_ts is not None and w.end_ts is not None and
-                                0 <= w.start_ts <= w.end_ts for w in mots):
-                    segments = grouper_mots((w.start_ts, w.end_ts, w.text if hasattr(w, "text") else w.word) for w in mots)
-            for i, (a, b, texte) in enumerate(segments):
-                limite = (fin - debut) / 16000
-                if b is None or b < 0:
-                    b = segments[i + 1][0] if i + 1 < len(segments) else limite
-                a = max(0, a)
-                b = min(b, limite)
-                if b > a:
-                    sorties.append((debut / 16000 + a, debut / 16000 + b, texte))
-            if suivi is not None:
-                suivi.actualiser(fin / 16000)
-        return sorties
-    return transcrire_openvino
+    def decoder_ov(audio):
+        resultat = pipe.generate(audio, language=f"<|{args.langue_film}|>",
+                                 task="transcribe", return_timestamps=True)
+        return segments_openvino(resultat)
+
+    return decoder_ov
+
+
+def decoder_fenetre(decoder, audio, debut, fin):
+    """Conserver les segments natifs, avec des temps relatifs à l’extrait entier."""
+    segments = decoder(audio[debut:fin])
+    duree = (fin - debut) / TAUX
+    sortie = []
+    for i, (a, b, texte) in enumerate(segments):
+        if b is None or b < 0:
+            b = segments[i + 1][0] if i + 1 < len(segments) else duree
+        a, b = max(0, a), min(duree, b)
+        if b > a and texte.strip():
+            sortie.append((debut / TAUX + a, debut / TAUX + b, texte.strip()))
+    return sortie
+
+
+def transcrire(decoder, audio, suivi):
+    resultat = []
+    detection = DetectionBoucles()
+    taille = DUREE_BLOC * TAUX
+    for numero, debut in enumerate(range(0, len(audio), taille), start=1):
+        fin = min(debut + taille, len(audio))
+        t = perf_counter()
+        segments = decoder_fenetre(decoder, audio, debut, fin)
+        calcul = perf_counter() - t
+        resultat.extend(segments)
+        suivi.afficher(numero, fin / TAUX, calcul, detection.examiner(segments))
+    return resultat
 
 
 def preparer_traductions(source, cibles):
@@ -418,29 +415,24 @@ def ecrire_pistes(segments, appareil, args, dossier, duree, traducteurs):
 def mesurer(appareil, args, audio, dossier, chemin_modele, traducteurs):
     print(f"Chargement sur {appareil} : {chemin_modele}…", flush=True)
     t = perf_counter()
-    transcrire = charger(appareil, args, chemin_modele)
+    decoder = charger(appareil, args, chemin_modele)
     chargement = perf_counter() - t
-    if args.duree is None:
-        t = perf_counter()
-        segments = transcrire(audio, Progression(appareil, args.debut, len(audio)/16000))
-        secondes = perf_counter() - t
-        print(f"{appareil} | transcription terminée (100 %)", flush=True)
-        ecrire_pistes(segments, appareil, args, dossier, len(audio)/16000, traducteurs)
-        return secondes
-    transcrire(audio[:16000 * 10])
+    duree = len(audio) / TAUX
+    entier = args.duree is None
+    if not entier:
+        decoder(audio[:10 * TAUX])
     temps = []
     premiere = []
-    for i in range(args.repetitions):
-        t = perf_counter()
-        resultat = transcrire(audio, Progression(appareil, args.debut, len(audio)/16000))
-        temps.append(perf_counter() - t)
-        print(f"{appareil}, essai {i+1} terminé (100 %) : {temps[-1]:.2f} s", flush=True)
+    for i in range(1 if entier else args.repetitions):
+        essai = "film entier" if entier else f"essai {i + 1}/{args.repetitions}"
+        suivi = Progression(appareil, essai, args.debut, duree)
+        segments = transcrire(decoder, audio, suivi)
+        temps.append(perf_counter() - suivi.debut_calcul)
         if i == 0:
-            premiere = resultat
-    ecrire_pistes(premiere, appareil, args, dossier, len(audio)/16000, traducteurs)
+            premiere = segments
+    ecrire_pistes(premiere, appareil, args, dossier, duree, traducteurs)
     mediane = statistics.median(temps)
-    print(f"{appareil} : chargement {chargement:.2f} s | transcription médiane {mediane:.2f} s")
-    return mediane
+    return chargement, mediane
 
 
 def main():
@@ -456,8 +448,6 @@ def main():
     p.add_argument("--modele-fw", default=DOSSIER_MODELES / MODELES_FW["small"], help="Nom ou chemin du modèle faster-whisper")
     p.add_argument("--appareils", nargs="+", choices=["FW-CPU", "CPU", "GPU"],
                    default=["FW-CPU", "CPU", "GPU"], help="FW-CPU = faster-whisper. CPU et GPU = OpenVINO.")
-    p.add_argument("--calage-mots", action="store_true",
-                   help="Aligner les sous-titres sur les mots (OpenVINO ASRPipeline ou faster-whisper)")
     p.add_argument("--repetitions", type=int, default=1)
     args = p.parse_args()
     args.modeles = {"FW-CPU": args.modele_fw, "CPU": args.modele, "GPU": args.modele}
@@ -500,14 +490,21 @@ def main():
     duree = len(audio)/16000
     dossier = Path(tempfile.mkdtemp(prefix="comparaison_whisper_", dir=Path.cwd()))
     print(f"Audio à transcrire : {duree:.2f} s | Dossier SRT : {dossier}", flush=True)
-    temps = {nom: mesurer(choix, args, audio, dossier, args.modeles[nom], traducteurs) for nom, choix in peripheriques.items()}
-    print("\nTranscription du film entier" if args.duree is None else "\nTranscription (médiane après échauffement)")
-    for nom, secondes in temps.items():
-        moteur = "faster-whisper CPU" if nom == "FW-CPU" else f"OpenVINO {nom}"
-        ratio = f" | vitesse relative à faster-whisper : {temps['FW-CPU']/secondes:.2f} x" if "FW-CPU" in temps else ""
-        print(f"{moteur:20} {secondes:8.2f} s{ratio}")
-    if "CPU" in temps and "GPU" in temps and args.modeles["CPU"] == args.modeles["GPU"]:
-        print(f"Rapport temps CPU / temps GPU : {temps['CPU']/temps['GPU']:.2f} (> 1 : GPU plus rapide)")
+    mesures = {nom: mesurer(choix, args, audio, dossier, args.modeles[nom], traducteurs)
+               for nom, choix in peripheriques.items()}
+    print("\nTranscription du film entier" if args.duree is None else "\nComparaison · médiane après échauffement")
+    entete = f"{'Moteur':<20} | {'Chargement (s)':>14} | {'Transcription (s)':>17}"
+    if "FW-CPU" in mesures:
+        entete += " | Vitesse / FW-CPU"
+    print(entete)
+    for nom, (chargement, secondes) in mesures.items():
+        ligne = f"{MOTEURS[nom]:<20} | {chargement:14.2f} | {secondes:17.2f}"
+        if "FW-CPU" in mesures:
+            ligne += f" | {mesures['FW-CPU'][1] / secondes:.2f} ×"
+        print(ligne)
+    if "CPU" in mesures and "GPU" in mesures and args.modeles["CPU"] == args.modeles["GPU"]:
+        print(f"Rapport temps CPU / temps GPU : {mesures['CPU'][1] / mesures['GPU'][1]:.2f}")
+
 
 
 if __name__ == "__main__":
