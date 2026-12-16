@@ -17,6 +17,7 @@ MARGE = 0.25       # avance d'accord nécessaire pour préférer le texte du sec
 AJOUT = 0.6        # accord minimal pour ajouter une réplique du second modèle seul
 LETTRES_MIN = 6    # en dessous, l'accord n'est pas fiable : on ne décide rien sur une réplique
 DEPLACEMENT = 15.0 # s : même réplique placée ailleurs par le principal (doublon à retirer)
+ECART_POSITION = 0.5  # s : en deçà, deux positions de la même réplique sont jugées identiques
 RETRAIT_MAX = 20   # au-delà, une réplique est rarement hallucinée : jamais retirée
 RETRAIT = 0.25     # accord en dessous duquel une réplique du principal seul est retirée
 
@@ -92,5 +93,26 @@ def fusionner(principal, second):
             garde[i] = False
             compte_rendu.append(("retirée", s["text"], s["start"]))
 
-    fusion = [s for i, s in enumerate(principal) if garde[i]] + ajouts
+    # Répliques présentes dans les deux : confirmées (une réplique réelle mais murmurée, que
+    # Silero ne détecte pas, ne sera pas retirée au rognage) ; et si le second les place
+    # ailleurs, là où wav2vec2 les entend nettement mieux, on reprend sa position.
+    gardes = []
+    for i, s in enumerate(principal):
+        if not garde[i]:
+            continue
+        jumeaux = [t for t in second if abs(t["start"] - s["start"]) <= DEPLACEMENT
+                   and _presence(s["text"], t["text"]) >= PRESENCE and _presence(t["text"], s["text"]) >= PRESENCE]
+        if not jumeaux:
+            gardes.append(s)
+            continue
+        t = min(jumeaux, key=lambda t: abs(t["start"] - s["start"]))
+        s = {**s, "confirme": True}
+        if abs(t["start"] - s["start"]) > ECART_POSITION and t.get("accord", 0) >= s.get("accord", 0) + MARGE \
+                and len(_lettres(s["text"])) >= LETTRES_MIN:
+            compte_rendu.append(("recalée", f"{s['text']} ({t['start'] - s['start']:+.1f} s)", s["start"]))
+            s = {k: v for k, v in s.items() if k != "words"}  # Mots du principal : plus à leur place.
+            s.update(start=t["start"], end=t["end"], accord=t["accord"])
+        gardes.append(s)
+
+    fusion = gardes + ajouts
     return sorted(fusion, key=lambda s: s["start"]), sorted(compte_rendu, key=lambda c: c[2])

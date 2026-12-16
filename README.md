@@ -7,7 +7,10 @@ Génère un fichier SRT à partir de la piste audio d'un film, sur un PC avec GP
 1. **Transcription** : Whisper (OpenVINO, GPU) par blocs de 30 s coupés dans un creux sonore.
    Si Whisper boucle (même réplique ou même mot répété), le bloc est refait avec d'autres coupes ;
    en dernier recours, les segments en boucle sont retirés et signalés.
-2. **Alignement** : le texte de chaque bloc est aligné mot à mot sur l'audio du bloc
+2. **Alignement** : wav2vec2 écoute d'abord tout l'audio une fois, bloc par bloc (*écoute
+   commune*, réutilisée par tous les alignements qui suivent). En mode hybride, le second modèle
+   Whisper transcrit sur le GPU pendant ce temps : GPU et CPU travaillent en parallèle.
+   Le texte de chaque bloc est ensuite aligné mot à mot sur l'audio du bloc
    (wav2vec2 via WhisperX, CPU). Les horodatages de Whisper, parfois faux de plusieurs secondes,
    ne servent plus qu'à ranger le texte dans son bloc.
    - *Guidé* : wav2vec2 écoute d'abord seul ; aucune lettre ne peut être placée là où il
@@ -18,7 +21,9 @@ Génère un fichier SRT à partir de la piste audio d'un film, sur un PC avec GP
      de sa position Whisper. Une réplique répétée à l'identique et non entendue est retirée.
 3. **Rognage** : chaque sous-titre est ramené sur la parole détectée par Silero. Un sous-titre
    sans aucune parole détectée, que wav2vec2 n'entend pas non plus, est retiré (hallucination
-   sur de la musique ou du bruit), sauf s'il contient des chiffres. Les formules typiques des
+   sur de la musique ou du bruit), sauf s'il contient des chiffres, s'il est un murmure d'au
+   moins deux mots à moins d'1 s d'une parole (« Por dos. »), ou si les deux modèles de
+   l'hybride l'ont transcrit et que wav2vec2 l'entend un peu (accord ≥ 0,4). Les formules typiques des
    vidéos en ligne (« Gracias por ver el video », « Suscríbete… ») sont toujours retirées.
 4. **Mise en forme** : 2 lignes de 42 caractères au plus, 7 s au plus, environ 17 caractères/s,
    répliques rapides regroupées, au moins 80 ms entre deux sous-titres.

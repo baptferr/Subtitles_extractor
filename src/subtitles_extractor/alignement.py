@@ -14,11 +14,86 @@ ECOUTE = 0.3      # s : une trame est « silencieuse » si wav2vec2 n'entend auc
 PENALITE = 30.0   # coût (log-probabilité) d'une lettre placée sur une trame silencieuse
 
 
+ECHANTILLONS_TRAME = 320  # wav2vec2 : une trame toutes les 20 ms à 16 kHz
+MORCEAU, CONTEXTE = 30.0, 1.0  # s : l'écoute se fait par morceaux, avec un peu de contexte autour
+
+
 def charger_alignement(langue, modele=None, appareil="cpu"):
     """Modèle wav2vec2 de la langue : dossier local ou nom Hugging Face ; None = choix de WhisperX."""
+    import os
+
+    import torch
     import whisperx
 
+    # Mesuré sur un Core Ultra 5 125H (18 fils) : 16 fils de calcul vont ~13 % plus vite que
+    # le réglage par défaut de PyTorch (14).
+    torch.set_num_threads(max(1, (os.cpu_count() or 4) - 2))
     return whisperx.load_align_model(language_code=langue, device=appareil, model_name=modele)
+
+
+class Ecoute:
+    """Ce que wav2vec2 entend sur tout l'audio, calculé une seule fois.
+
+    Le réseau wav2vec2 représente plus de 90 % du temps d'alignement. Sans cette écoute
+    commune, il serait recalculé pour chaque bloc, pour chaque seconde chance, pour chaque
+    bloc réaligné et pour le second modèle de l'hybride. Les alignements prennent ici une
+    tranche des log-probabilités déjà calculées.
+    """
+
+    def __init__(self, alignement, audio, blocs=None, progression=None):
+        """`blocs` : les blocs de Whisper, coupés dans des silences. wav2vec2 tient compte du
+        contexte : en écoutant bloc par bloc, chaque bloc est entendu exactement comme lors
+        d'un alignement direct. Sans blocs, morceaux de MORCEAU s avec CONTEXTE autour."""
+        import torch
+
+        modele, meta = alignement
+        total = len(audio) / TAUX
+        if blocs:
+            bornes = sorted({0.0, total, *(min(total, max(0.0, x)) for bloc in blocs for x in bloc)})
+            decoupe, contexte = list(zip(bornes, bornes[1:])), 0.0
+        else:
+            debuts = [i * MORCEAU for i in range(int(total // MORCEAU) + 1) if i * MORCEAU < total]
+            decoupe, contexte = [(d, min(total, d + MORCEAU)) for d in debuts], CONTEXTE
+        morceaux = []
+        for debut, fin in decoupe:
+            a, b = max(0.0, debut - contexte), min(total, fin + contexte)
+            x = torch.from_numpy(audio[int(a * TAUX):int(b * TAUX)])[None]
+            with torch.inference_mode():
+                logits = modele(x)[0] if meta["type"] == "torchaudio" else modele(x).logits
+            logp = torch.log_softmax(logits, dim=-1)[0]
+            k = round((debut - a) * TAUX / ECHANTILLONS_TRAME)
+            # Trames jusqu'au début du morceau suivant, pour que la n-ième trame de l'écoute
+            # tombe toujours à n × 20 ms.
+            n = round(fin * TAUX / ECHANTILLONS_TRAME) - round(debut * TAUX / ECHANTILLONS_TRAME)
+            tranche = logp[k:k + n]
+            if len(tranche) < n:  # Morceau un peu court : répéter la dernière trame.
+                tranche = torch.cat([tranche, tranche[-1:].expand(n - len(tranche), -1)])
+            morceaux.append(tranche)
+            if progression:
+                progression(fin)
+        self.logp = torch.cat(morceaux)
+        self.bornes = {round(x, 2) for morceau in decoupe for x in morceau}
+
+    def couvre(self, debut, nb_echantillons, approche=False):
+        """Vrai si l'écoute peut servir [debut, fin]. Exactement, sur des bornes : la tranche est
+        alors un calcul direct (même contexte). Avec `approche`, n'importe quelle fenêtre : wav2vec2
+        l'a entendue dans le contexte de tout le bloc, ce qui diffère un peu d'un calcul direct.
+
+        Jamais pour les secondes chances : une réplique réalignée seule doit être entendue seule,
+        sinon elle ne voit rien de neuf (essai : 21/31 retours corrigés au lieu de 28/31)."""
+        fin = debut + nb_echantillons / TAUX
+        if approche:
+            return debut >= -0.02 and fin <= len(self.logp) * ECHANTILLONS_TRAME / TAUX + 0.05
+        return any(abs(debut - x) < 0.02 for x in self.bornes) and any(abs(fin - x) < 0.02 for x in self.bornes)
+
+    def tranche(self, debut, nb_echantillons):
+        """Log-probabilités (copie) pour `nb_echantillons` d'audio à partir de `debut` (s)."""
+        k = round(debut * TAUX / ECHANTILLONS_TRAME)
+        n = max(1, (nb_echantillons - 400) // ECHANTILLONS_TRAME + 1)
+        tranche = self.logp[k:k + n]
+        if len(tranche) < n:  # Bord de fin : compléter par des trames « blanches » répétées.
+            tranche = self.logp[max(0, len(self.logp) - n):]
+        return tranche.clone()[None]
 
 
 class _Guide:
@@ -29,10 +104,12 @@ class _Guide:
     l'alignement ne peut plus coller une réplique sur un bruit ou un souffle.
     """
 
-    def __init__(self, modele, meta, guider):
+    def __init__(self, modele, meta, guider, ecoute=None):
         import torch
 
-        self.modele, self.type, self.guider = modele, meta["type"], guider
+        self.modele, self.type, self.guider, self.ecoute = modele, meta["type"], guider, ecoute
+        self.debut = 0.0  # s : début de l'audio que whisperx.align va passer (écoute commune)
+        self.approche = False  # servir aussi les fenêtres hors bornes depuis l'écoute commune
         self.lettres = {code: c for c, code in meta["dictionary"].items()}
         self.blanc = next((code for c, code in meta["dictionary"].items() if c in ("[pad]", "<pad>")), 0)
         self.entendu = None  # tenseur des codes les plus probables, une valeur par trame
@@ -40,11 +117,14 @@ class _Guide:
 
     def __call__(self, audio, lengths=None):
         torch = self.torch
-        if self.type == "torchaudio":
+        longueurs = lengths
+        if self.ecoute is not None and self.ecoute.couvre(self.debut, audio.shape[-1], self.approche):
+            logp = self.ecoute.tranche(self.debut, audio.shape[-1])
+        elif self.type == "torchaudio":
             logits, longueurs = self.modele(audio, lengths=lengths)
+            logp = torch.log_softmax(logits, dim=-1)
         else:
-            logits = self.modele(audio).logits
-        logp = torch.log_softmax(logits, dim=-1)
+            logp = torch.log_softmax(self.modele(audio).logits, dim=-1)
         self.entendu = logp[0].argmax(-1)
         if self.guider:
             duree_trame = audio.shape[-1] / TAUX / logp.shape[1]
@@ -91,7 +171,8 @@ def accord(texte_whisper, texte_entendu):
     return SequenceMatcher(None, a, b, autojunk=False).ratio()
 
 
-def aligner_par_blocs(segments, blocs, audio, alignement, appareil="cpu", progression=None, guider=True):
+def aligner_par_blocs(segments, blocs, audio, alignement, appareil="cpu", progression=None, guider=True,
+                      ecoute=None, approche=False):
     """Aligner tout le texte de chaque bloc envoyé à Whisper sur l'audio entier du bloc.
 
     Les horodatages de Whisper peuvent être faux de plusieurs secondes : aligner segment
@@ -101,13 +182,16 @@ def aligner_par_blocs(segments, blocs, audio, alignement, appareil="cpu", progre
     Chaque segment reçoit aussi "entendu" (ce que wav2vec2 entend sur sa durée) et "accord"
     (ressemblance avec le texte de Whisper), pour le contrôle croisé.
 
+    `approche` : prendre dans l'écoute commune les blocs qui ne tombent pas sur ses bornes
+    (blocs du second modèle de l'hybride), au lieu de relancer wav2vec2.
+
     segments : [(début, fin, texte)] ; blocs : [(début, fin)] en secondes.
     Renvoie des dict start/end/text/words et le nombre de segments laissés tels quels.
     """
     import whisperx
 
     modele, meta = alignement
-    guide = _Guide(modele, meta, guider)
+    guide = _Guide(modele, meta, guider, ecoute)
     groupes = [[] for _ in blocs]
     for debut, fin, texte in segments:
         # Chaque segment est borné à son bloc : son début suffit à le ranger.
@@ -122,6 +206,7 @@ def aligner_par_blocs(segments, blocs, audio, alignement, appareil="cpu", progre
             continue
         listes = [s["text"].split() for s in groupe]
         texte = " ".join(mot for liste in listes for mot in liste)
+        guide.debut, guide.approche = a, approche
         mots = whisperx.align([{"start": a, "end": b, "text": texte}], guide, meta, audio, appareil,
                               return_char_alignments=False)["word_segments"]
         alignes = []
@@ -174,6 +259,7 @@ def _seconde_chance(segment, audio, guide, meta, appareil, trop_tot):
 
     debut = max(0.0, segment["whisper"][0] - AVANCE_MAX)
     fin = min(len(audio) / TAUX, segment["whisper"][1] + FENETRE)
+    guide.debut, guide.approche = debut, False
     mots = whisperx.align([{"start": debut, "end": fin, "text": segment["text"]}], guide, meta, audio,
                           appareil, return_char_alignments=False)["word_segments"]
     debuts = [m["start"] for m in mots if m.get("start") is not None]
@@ -202,6 +288,13 @@ def zones_parole(audio, seuil=0.5, silence_ms=300, marge_ms=50):
 # Formules que Whisper invente sur la musique ou le silence (héritées des vidéos en ligne).
 HALLUCINATIONS = ("gracias por ver", "suscribete", "subtitulos realizados", "amara org", "musica")
 SEUIL_SILENCE = 0.5  # accord wav2vec2 en dessous duquel une réplique sans parole est retirée
+# Un murmure (« Por dos. ») échappe à Silero mais suit de près une vraie parole. Les
+# hallucinations proches d'un dialogue sont presque toujours d'un seul mot (« Gracias. »).
+VOISINAGE = 1.0      # s : distance maximale à une parole Silero pour garder un murmure
+MOTS_MURMURE = 2     # nombre de mots minimal d'un murmure gardé
+# Les deux modèles hallucinent parfois la même chose sur la musique (« ¿Qué pasa? », « y ») :
+# la confirmation ne protège que si wav2vec2 entend au moins un peu le texte.
+SEUIL_CONFIRME = 0.4
 
 
 def _formule(texte):
@@ -218,7 +311,10 @@ def rogner(segments, zones, avant=0.15, apres=0.25):
 
     Un segment qui ne touche aucune parole Silero est retiré si wav2vec2 ne l'entend pas
     non plus (musique, bruit : hallucination de Whisper), sauf s'il contient des chiffres,
-    que wav2vec2 ne sait pas comparer. Sans alignement (pas d'accord), il est gardé.
+    que wav2vec2 ne sait pas comparer, si les deux modèles de l'hybride l'ont transcrit (et que
+    l'accord atteint SEUIL_CONFIRME), ou
+    s'il a au moins MOTS_MURMURE mots à moins de VOISINAGE s d'une parole (murmure).
+    Sans alignement (pas d'accord), il est gardé.
     Renvoie les segments et les textes retirés.
     """
     sortie, retires = [], []
@@ -229,7 +325,12 @@ def rogner(segments, zones, avant=0.15, apres=0.25):
             retires.append(s["text"])
             continue
         if not touchees:
-            if s.get("accord", 1.0) < SEUIL_SILENCE and not any(c.isdigit() for c in s["text"]):
+            # Confirmée par les deux modèles de l'hybride : réelle, même murmurée.
+            murmure = len([m for m in s["text"].split() if _lettres(m)]) >= MOTS_MURMURE and \
+                any(c - VOISINAGE <= b and a <= d + VOISINAGE for c, d in zones)
+            if s.get("accord", 1.0) < SEUIL_SILENCE and not murmure \
+                    and not (s.get("confirme") and s.get("accord", 1.0) >= SEUIL_CONFIRME) \
+                    and not any(c.isdigit() for c in s["text"]):
                 retires.append(s["text"])
             else:
                 sortie.append(s)
@@ -261,3 +362,30 @@ def retirer_doublons(segments):
         else:
             gardes.append(s)
     return gardes, retires
+
+
+def aligner_et_nettoyer(segments, blocs, audio, alignement, appareil="cpu", progression=None, ecoute=None,
+                        approche=False):
+    """Aligner, retirer les répétitions hallucinées, puis réaligner les blocs touchés.
+
+    Une hallucination répétée (« ¿Qué te pasa si me la llevas? » ×4) occupe de la place
+    pendant l'alignement du bloc : les vraies répliques sont tassées plus tôt. Une fois
+    retirée, le bloc est réaligné sans elle.
+    Renvoie (segments alignés, nombre laissés tels quels, textes retirés).
+    """
+    alignes, inchanges = aligner_par_blocs(segments, blocs, audio, alignement, appareil, progression,
+                                           ecoute=ecoute, approche=approche)
+    gardes, retires = retirer_doublons(alignes)
+    if not retires:
+        return gardes, inchanges, retires
+
+    def bloc(debut):
+        return next((k for k, (a, b) in enumerate(blocs) if a <= debut < b), len(blocs) - 1)
+
+    retenus = {(round(s["whisper"][0], 3), s["text"]) for s in gardes}
+    touches = {bloc(s["whisper"][0]) for s in alignes if (round(s["whisper"][0], 3), s["text"]) not in retenus}
+    a_refaire = [(d, f, t) for d, f, t in segments if bloc(d) in touches and (round(d, 3), t) in retenus]
+    refaits, _ = aligner_par_blocs(a_refaire, [blocs[k] for k in sorted(touches)], audio, alignement, appareil,
+                                   ecoute=ecoute, approche=approche)
+    sortie = [s for s in gardes if bloc(s["whisper"][0]) not in touches] + refaits
+    return sorted(sortie, key=lambda s: s["start"]), inchanges, retires

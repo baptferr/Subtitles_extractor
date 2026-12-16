@@ -53,10 +53,13 @@ def presence(cherche, texte):
 
 def trouver(srt, texte, vers, rayon=20):
     """Sous-titre le plus ressemblant à `texte` à ± `rayon` s de `vers` : (bloc, présence)."""
-    candidats = [(presence(texte, t), bloc) for bloc in srt for a, b, t, _ in [bloc] if abs(a - vers) <= rayon]
+    # À présence égale, préférer le sous-titre qui ressemble aussi à `texte` dans l'autre sens :
+    # une longue réplique contient en désordre les lettres d'une courte (« ¿Comiendo uno? »).
+    candidats = [(presence(texte, t), presence(t, texte), bloc) for bloc in srt for a, b, t, _ in [bloc]
+                 if abs(a - vers) <= rayon]
     if not candidats:
         return None, 0.0
-    score, bloc = max(candidats, key=lambda c: c[0])
+    score, _, bloc = max(candidats, key=lambda c: c[0] + 0.5 * c[1])
     return bloc, score
 
 

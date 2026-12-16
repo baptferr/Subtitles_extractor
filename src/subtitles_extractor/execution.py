@@ -1,6 +1,7 @@
 """Enchaîner les étapes choisies dans les réglages, en chronométrant chacune."""
 import json
 import os
+import threading
 from pathlib import Path
 from time import perf_counter
 
@@ -36,7 +37,7 @@ def executer(r):
         import openvino  # noqa: F401
         import openvino_genai  # noqa: F401  Avant toute initialisation du GPU (Intel Arc sous Windows).
 
-    from .alignement import aligner_par_blocs, charger_alignement, retirer_doublons, rogner, zones_parole
+    from .alignement import Ecoute, aligner_et_nettoyer, charger_alignement, rogner, zones_parole
     from .audio import TAUX, extraire
     from .sous_titres import mettre_en_forme, srt
     from .transcription import charger_whisper, transcrire
@@ -52,6 +53,7 @@ def executer(r):
     estimation = sum(s for _, s, _ in estimer(r, duree))
     print(f"{'Estimation':<22} {duree_hms(estimation)} de calcul au total", flush=True)
     temps = {}
+    debut_calcul = perf_counter()
 
     # 1. Transcription (obligatoire), reprise des boucles comprise si elle est active.
     t = perf_counter()
@@ -66,21 +68,40 @@ def executer(r):
     del decoder
     sous_titres = [{"start": a, "end": b, "text": texte} for a, b, texte in segments]
 
-    # 1 bis. Hybride : second modèle Whisper, arbitré plus bas par wav2vec2.
-    second = None
+    # 1 bis. Hybride : second modèle Whisper, arbitré plus bas par wav2vec2. Il tourne sur le
+    # GPU pendant que le CPU aligne la première transcription : les deux avancent ensemble.
+    hybride = {}
+
+    def transcrire_second():
+        try:
+            t = perf_counter()
+            decodeur = charger_whisper(r.moteur, r.dossier_whisper(r.second))
+            hybride["chargement"] = perf_counter() - t
+            hybride["resultat"] = transcrire(decodeur, audio, r.langue, None, reprendre=r.reprise_boucles)
+            hybride["duree"] = perf_counter() - t
+        except BaseException as exc:  # Relancée dans le fil principal.
+            hybride["erreur"] = exc
+
+    fil = None
     if r.hybride():
-        t = perf_counter()
-        decoder = charger_whisper(r.moteur, r.dossier_whisper(r.second))
-        chargement = perf_counter() - t
-        print(f"{'Whisper ' + r.second:<22} chargé en {chargement:.1f} s", flush=True)
-        suivi = Avancement(f"Transcription {r.second}", duree)
-        second = transcrire(decoder, audio, r.langue, suivi, reprendre=r.reprise_boucles)
-        temps[f"Transcription {r.second}"] = chargement + suivi.fin()
+        if r.alignement:
+            print(f"{'Whisper ' + r.second:<22} lancé en parallèle de l'alignement", flush=True)
+        fil = threading.Thread(target=transcrire_second, daemon=True)
+        fil.start()
+
+    def attendre_second():
+        if fil.is_alive():
+            print(f"{'Whisper ' + r.second:<22} en cours, attente…", flush=True)
+        fil.join()
+        if "erreur" in hybride:
+            raise hybride["erreur"]
+        temps[f"Transcription {r.second} (en parallèle)"] = hybride["duree"]
+        second = hybride["resultat"]
         if not (r.reprise_boucles and second[2]):
-            enregistrer_vitesse(cles["second_modele"], chargement,
-                                temps[f"Transcription {r.second}"] - chargement, duree)
-        avis += [(heure, f"[{r.second}] {texte}") for heure, texte in second[2]]
-        del decoder
+            enregistrer_vitesse(cles["second_modele"], hybride["chargement"],
+                                hybride["duree"] - hybride["chargement"], duree)
+        avis.extend((heure, f"[{r.second}] {texte}") for heure, texte in second[2])
+        return second
 
     # 2. Alignement mot à mot (optionnel).
     inchanges, retires, decisions = 0, [], []
@@ -89,24 +110,36 @@ def executer(r):
         alignement = charger_alignement(r.langue, r.modele_alignement())
         chargement = perf_counter() - t
         print(f"{'Alignement':<22} modèle chargé en {chargement:.1f} s", flush=True)
+        # Ce que wav2vec2 entend, calculé une fois pour tous les alignements qui suivent.
+        suivi = Avancement("Écoute wav2vec2", duree)
+        ecoute = Ecoute(alignement, audio, blocs, progression=suivi)
+        temps["Écoute wav2vec2"] = chargement + suivi.fin()
         suivi = Avancement("Alignement", duree)
-        sous_titres, inchanges = aligner_par_blocs(segments, blocs, audio, alignement, progression=suivi)
-        sous_titres, retires = retirer_doublons(sous_titres)  # Contrôle croisé Whisper / wav2vec2.
-        temps["Alignement"] = chargement + suivi.fin()
-        enregistrer_vitesse(cles["alignement"], chargement, temps["Alignement"] - chargement, duree)
-        if second:
+        # Contrôle croisé Whisper / wav2vec2 compris : répétitions hallucinées retirées, blocs réalignés.
+        sous_titres, inchanges, retires = aligner_et_nettoyer(segments, blocs, audio, alignement, progression=suivi,
+                                                              ecoute=ecoute)
+        temps["Alignement"] = suivi.fin()
+        enregistrer_vitesse(cles["alignement"], chargement,
+                            temps["Écoute wav2vec2"] + temps["Alignement"] - chargement, duree)
+        if fil:
             from .hybride import fusionner
 
+            second = attendre_second()
             suivi = Avancement(f"Alignement {r.second}", duree)
-            autres, _ = aligner_par_blocs(second[0], second[1], audio, alignement, progression=suivi)
-            autres, _ = retirer_doublons(autres)
+            # Blocs du second modèle pris dans l'écoute commune (bornes différentes) : le second
+            # avis n'a pas besoin d'un calage exact, et wav2vec2 n'est pas relancé.
+            autres, _, retires_second = aligner_et_nettoyer(second[0], second[1], audio, alignement, progression=suivi,
+                                                            ecoute=ecoute, approche=True)
+            retires += [f"{texte} [{r.second}]" for texte in retires_second]
             temps[f"Alignement {r.second}"] = suivi.fin()
             if os.environ.get("SOUS_TITRES_INTERMEDIAIRES"):  # Pour régler la fusion sans tout refaire.
                 Path(os.environ["SOUS_TITRES_INTERMEDIAIRES"]).write_text(
                     json.dumps({"principal": sous_titres, "second": autres}, ensure_ascii=False, default=float),
                     encoding="utf-8")
             sous_titres, decisions = fusionner(sous_titres, autres)
-        del alignement
+        del alignement, ecoute
+    elif fil:
+        attendre_second()  # Sans alignement, pas d'arbitre : le second modèle n'est pas utilisé.
 
     # 3. Rognage sur la parole Silero (optionnel).
     if r.rognage:
@@ -129,7 +162,7 @@ def executer(r):
     print(f"\n{'Étape':<22} | {'Temps':>8}")
     for etape, secondes in temps.items():
         print(f"{etape:<22} | {duree_hms(secondes):>8}")
-    print(f"{'Total':<22} | {duree_hms(sum(temps.values())):>8}")
+    print(f"{'Total (temps réel)':<22} | {duree_hms(perf_counter() - debut_calcul):>8}")
     print(f"\n{len(sous_titres)} sous-titres · {len(segments)} segments Whisper"
           f"{f' · {inchanges} non recalés' if inchanges else ''}")
     for texte in retires:

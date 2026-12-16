@@ -116,6 +116,7 @@ VITESSES = {
     "rognage": (1, 0.004, True),
     "mise_en_forme": (0, 0.0005, True),
 }
+PART_ALIGNEMENT_SECOND = 0.5  # alignement du second modèle, rapporté à celui du premier
 REPRISE_BOUCLES = 0.15  # part de la transcription refaite en moyenne (5 boucles en 10 min)
 FICHIER_VITESSES = Path.home() / ".subtitles-extractor" / "vitesses.json"
 
@@ -170,13 +171,17 @@ def estimer(r, duree_audio):
                           ("mise_en_forme", r.mise_en_forme)]:
         charge, taux, mesure = vitesse(cles[etape]) if active else (0, 0, True)
         sortie.append((etape, charge + taux * duree_audio, mesure))
-    # Hybride : seconde transcription (reprise des boucles comprise) et son alignement.
+    # Hybride : la seconde transcription tourne sur le GPU pendant l'alignement de la première
+    # (CPU) ; ne compte que ce qui dépasse, plus l'alignement du second, allégé par l'écoute
+    # commune de wav2vec2 (environ la moitié d'un alignement).
     if r.hybride():
         charge, taux, mesure = vitesse(cles["second_modele"])
-        _, taux_alignement, mesure_alignement = vitesse(cles["alignement"])
+        charge_al, taux_alignement, mesure_alignement = vitesse(cles["alignement"])
         reprise = REPRISE_BOUCLES * taux if r.reprise_boucles else 0
-        sortie.append(("second_modele", charge + (taux + reprise + taux_alignement) * duree_audio,
-                       mesure and mesure_alignement))
+        transcription_second = charge + (taux + reprise) * duree_audio
+        alignement_premier = charge_al + taux_alignement * duree_audio
+        sortie.append(("second_modele", max(0.0, transcription_second - alignement_premier)
+                       + PART_ALIGNEMENT_SECOND * taux_alignement * duree_audio, mesure and mesure_alignement))
     else:
         sortie.append(("second_modele", 0, True))
     return sortie
