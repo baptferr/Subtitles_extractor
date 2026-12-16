@@ -1,16 +1,41 @@
 [project]
 name = "subtitles-extractor"
 version = "0.1.0"
-description = "Add your description here"
+description = "Sous-titres d'un film : Whisper OpenVINO (GPU Intel), alignement wav2vec2 et recalage Silero"
 readme = "README.md"
 authors = [
     { name = "Baptiste Ferrié", email = "baptiste.ferrie@gmail.com" }
 ]
-requires-python = ">=3.15"
-dependencies = []
+# WhisperX dépend de pyannote 3, qui exige torchaudio < 2.9 : Python 3.13 au plus.
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    # Transcription
+    "openvino",
+    "openvino-genai",
+    "faster-whisper>=1.1",  # Silero VAD, et le moteur CPU de comparaison
+    # Alignement mot à mot
+    "whisperx>=3.8",
+    "torch==2.8.*",
+    "torchaudio==2.8.*",
+    # Lecture du film et extraction audio
+    "av>=11",
+    "numpy",
+    "imageio-ffmpeg",
+    # Commande hf pour télécharger les modèles
+    "huggingface_hub",
+]
 
 [project.scripts]
 subtitles-extractor = "subtitles_extractor:main"
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+torchaudio = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]

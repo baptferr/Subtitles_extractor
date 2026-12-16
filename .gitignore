@@ -11,3 +11,8 @@ wheels/
 
 # Generated SRT
 comparaison_whisper_*/
+# Extraits audio et résultats de tests
+*.wav
+hybride_*/
+whisper_*/
+whisperx_*/

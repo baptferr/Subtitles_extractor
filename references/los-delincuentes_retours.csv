@@ -1,0 +1,65 @@
+﻿Début SRT;Fin SRT;Texte du SRT;Problème;Heure entendue (film, à la seconde);Remarque;SRT examiné
+00:07:41,341;00:07:42,383;¿Qué te me traes?;en avance;00:07:48;entendu juste avant 07:49 — la réplique suivante aussi en avance — wav2vec2 entend « qué tenés ahí » à 07:48,98;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:08:26,796;00:08:29,757;¿Qué pasa, Ivanchu?;hallucination;;deuxième ligne du sous-titre — la première (Del Toro, ¿cómo le va?) est juste;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:08:55,846;00:08:58,367;No entiendo esto, che.;en avance;00:08:57;entendu juste après 08:57 — seul « No » est tiré sur un bruit à 08:55,85;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:08:58,747;00:09:04,548;No sé si está mal puesto el nombre,;en avance;00:09:01;« No sé si » tiré vers 08:58,75 — wav2vec2 entend « no sé si está mal » à 09:01,14 — voix très faible en fond à ce moment, qui ne correspond pas au début de la réplique;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:09:15,153;00:09:16,513;Ocho, ocho, ocho.;légèrement en retard — arrière-plan;00:09:14;parole d'arrière-plan, pas indispensable — à garder si l'enlever risque de perdre d'autres répliques, éventuellement caler un peu plus tôt;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:09:16,593;00:09:18,533;Si es así, tenemos que ofrecer un servicio de pleno, don Cario.;arrière-plan — masque la réplique suivante;;parole d'arrière-plan non nécessaire — gêne la lecture de la réplique suivante, beaucoup plus importante;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:09:29,457;00:09:31,869;Esto es una cuestión de protocolo, señor.;en avance;00:09:33;entendu entre 09:33 et 09:34 (début de la réplique);los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:09:38,000;00:09:43,000;;manquant;00:09:38;dialogue de fond pertinent de 09:38 à 09:43 (juste avant « ¿Qué tal? »), absent du SRT — texte entendu : « Espera ahí, va a hablar con las [...] señora. No de nada. Está pasando » ([...] : inaudible) — medium en avait une partie;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:10:41,921;00:10:44,882;Todo igual acá.;en retard — texte incomplet;00:10:38;enchaîne la réplique précédente, entendu juste après 10:38 — le texte réel est « Está todo igual acá »;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:10:48,864;00:10:51,064;¿Lo llamaste?;en avance;00:10:50;regroupée avec « Sí. » à tort : ne suit pas directement le « Sí. », entendue à 10:50;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:11:22,795;00:11:24,536;El interno es 748.;en avance;00:11:24;entendu à 11:24, juste avant 11:25;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:11:24,616;00:11:25,876;Increíble esto.;en avance;00:11:35;très mal placée : entendue à 11:35 — à 11:24 il y a seulement un dialogue de fond (« ¿Un asiento? ») sans intérêt, couvert par le dialogue principal — « Sí. » partage ce sous-titre;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:12:34,579;00:12:37,760;¿Qué tiene que ver?;en avance;00:12:36;entendu à 12:36;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:12:56,846;00:13:00,567;La acompaña para acá, señora.;en avance — texte faux;00:12:59;le texte réel est « Me acompaña para acá, señora. » — entendu à 12:59;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:13:00,647;00:13:01,676;Gracias.;hallucination;;;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:10:40,000;00:13:01,676;;bien calé (plage);;tout le reste du dialogue entre 10:40 et 13:01 est bien calé dans le SRT examiné — sert à repérer les régressions;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:13:30,758;00:13:32,258;¿Comiendo uno?;en avance;00:13:31;un peu anticipé, entendu juste avant 13:32;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:13:01,700;00:13:30,700;;bien calé (plage);;répliques entre 13:01 et 13:30 toutes bien calées dans le SRT examiné;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:13:33,999;00:13:34,699;¿Estás seguro?;correct;;« Sí. » vient un peu après — le garder groupé ou le séparer, les deux conviennent;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:13:34,779;00:13:35,439;¿Qué te pasa?;hallucination;;sous-titre de 2 lignes « ¿Qué te pasa? » répétées — les 2 hallucinées;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:13:35,519;00:13:36,519;¿Qué te pasa?;hallucination;;3e « ¿Qué te pasa? » halluciné;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:13:39,801;00:13:40,801;Gracias.;hallucination;;voix de fond trop faible pour être comprise et sans importance;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:15:06,630;00:15:07,630;Gracias.;hallucination;;;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:13:54,000;00:15:10,000;;bien calé (plage);;dialogue de 13:54 à 15:10 bien calé dans le SRT examiné (sauf le « Gracias. » de 15:06);los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:10:21,534;00:10:23,735;Bueno.;réelle;;1er « Bueno. » réel — à garder;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:10:23,815;00:10:25,227;Bueno.;réelle;;2e « Bueno. » réel — à garder;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:16:50,024;00:16:51,105;324.900 dólares.;réelle;;« 324.900 dólares. » réel — à garder (le « 324.900. » qui suit est halluciné);los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:15:48,864;00:15:49,984;¿Hay cambio?;en avance;00:15:49;un peu tôt — entendu vers 15:49,5;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:15:54,286;00:15:55,486;Gracias.;en retard;00:15:52;entendu à 15:52;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:15:56,187;00:15:58,347;Sí, adelante.;regroupée à tort — en avance;00:16:01;ne devrait pas être regroupée avec la réplique d'avant (« Román, Morán. ») — entendue à 16:01;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:15:10,000;00:15:50,000;;bien calé (plage);;dialogue de 15:10 à 15:50 bien calé dans le SRT examiné (sauf « ¿Hay cambio? »);los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:16:42,642;00:16:44,503;Bueno, gracias.;en retard;00:16:37;beaucoup trop tardive — entendue à 16:37;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:16:50,024;00:16:51,105;324.900.;hallucination;;2e ligne du sous-titre « 324.900 dólares. / 324.900. » — hallucinée;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:16:51,185;00:16:52,605;Gisnari, ya me voy.;en avance;00:17:03;beaucoup trop tôt — probablement tirée par une voix qui murmure des choses peu intelligibles vers 16:50 — entendue à 17:03;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:17:07,750;00:17:09,391;50, caja 4.;correct;;bien calée;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:17:07,750;00:17:09,391;Por dos.;regroupée à tort — en avance;00:17:10;2e ligne du sous-titre « 50, caja 4. » — trop tôt, entendue à 17:10;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:17:09,471;00:17:10,471;Gracias.;hallucination;;;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:17:37,380;00:17:38,380;¿Qué pasa?;hallucination;;bruit de fond;los-delincuentes_extrait_large-v3_2026-12-15.srt
+00:09:40,963;;No de nada.;correct;;ajoutée depuis medium — bien placée (il manque le reste du dialogue de fond);los-delincuentes_extrait_hybride_2026-12-15.srt
+00:11:38,561;;A ver, pasame un papel, por favor.;correct;00:11:37;légèrement tard (réplique entendue juste avant 11:37) mais acceptable : s'affiche sur « pasame el papel », le « A ver » est comme suspendu;los-delincuentes_extrait_hybride_2026-12-15.srt
+00:11:56,506;;Claro, sí, sí, toda la vida.;correct;;regroupée avec « Sí, son iguales. » : ne gêne pas du tout;los-delincuentes_extrait_hybride_2026-12-15.srt
+00:12:44,522;;Esto tenemos que investigarlo.;correct;;regroupée avec « Señora, escúcheme. » : ne gêne pas du tout;los-delincuentes_extrait_hybride_2026-12-15.srt
+00:14:32,694;;¿Sabe por qué?;correct;;bien placée (+0,7 s par rapport à l'ancien SRT);los-delincuentes_extrait_hybride_2026-12-15.srt
+00:14:49,001;;¿Vos decís que había más libertad, Rolando?;correct;;bien placée (+0,6 s);los-delincuentes_extrait_hybride_2026-12-15.srt
+00:15:31,490;;¿No me ves que estoy ocupado?;correct;;bien placée (+0,6 s);los-delincuentes_extrait_hybride_2026-12-15.srt
+00:17:03,404;;Gisnari, ya me voy.;correct;;bien placée maintenant;los-delincuentes_extrait_hybride_2026-12-15.srt
+00:17:10,273;;Por dos.;correct;;bien placée maintenant;los-delincuentes_extrait_hybride_2026-12-15.srt
+00:00:00,000;00:06:12,000;;sans dialogue (plage);;aucun dialogue avant 06:12 (musique et bruits de fond) : tout sous-titre y est une hallucination;
+00:06:12,500;;20;repère;00:06:12;première réplique du film (« Veinte », écrit « 20 » par Whisper), entendue juste avant 06:13;
+00:20:09,650;00:20:10,650;¿Qué pasa?;hallucination;;bruit de fermeture éclair;los-delincuentes_suite_hybride_2026-12-15.srt
+00:21:39,340;00:21:40,340;y;hallucination;;musique;los-delincuentes_suite_hybride_2026-12-15.srt
+00:22:37,800;00:22:38,800;¡Vamos!;hallucination;;bruit de fond;los-delincuentes_suite_hybride_2026-12-15.srt
+00:23:22,836;00:23:23,936;¡Vamos!;hallucination;;klaxon;los-delincuentes_suite_hybride_2026-12-15.srt
+00:23:50,105;00:23:51,105;¿Qué hace?;réelle;;pas une hallucination mais dans le désordre — réplique réelle : « Eh. ¿Qué hace? ¿Qué hace? Bien. » — le SRT a déjà « ¿Qué? ¿Eh? » et un « ¿Qué hace? » affiché sur le « Eh » entendu, environ 0,5 s avant le premier vrai « ¿Qué hace? » — dialogue confus;los-delincuentes_suite_hybride_2026-12-15.srt
+00:24:05,663;00:24:06,663;Gracias.;hallucination;;bruit de fond;los-delincuentes_suite_hybride_2026-12-15.srt
+00:24:37,000;;¿Qué? ¿Qué?;hallucination;;retirée à raison par l'hybride (absente du SRT examiné);los-delincuentes_suite_hybride_2026-12-15.srt
+00:25:42,936;00:25:43,936;escuchame;réelle;;ajoutée par l'hybride depuis medium — réelle;los-delincuentes_suite_hybride_2026-12-15.srt
+00:25:44,663;00:25:45,183;¿Qué? ¿Qué escuchame?;hallucination;;sous-titre « ¿Qué? / ¿Qué escuchame? » halluciné;los-delincuentes_suite_hybride_2026-12-15.srt
+00:25:45,263;00:26:48,184;;bien calé (plage);;bien calé de 25:45 à 26:48;los-delincuentes_suite_hybride_2026-12-15.srt
+00:26:48,264;00:26:49,245;Solamente tenés que ser cuidadoso, guardarla bien.;en avance;00:26:48;entendue juste avant 26:49 — les répliques s'accélèrent trop à partir d'ici;los-delincuentes_suite_hybride_2026-12-15.srt
+00:26:49,325;00:26:51,865;Después salgo, la repartimos y no pasa nada. Eso es todo.;en avance;00:26:51;entendue à 26:51;los-delincuentes_suite_hybride_2026-12-15.srt
+00:26:51,945;00:26:54,474;¿Y qué sabés si voy al banco y la devuelvo?;doublon;00:26:56;affichée deux fois : la 1re (26:51,9, sur « Después salgo ») est en trop, la 2e (26:56,5) est au bon endroit — entendue à 26:56;los-delincuentes_suite_hybride_2026-12-15.srt
+00:26:56,540;00:27:40,000;;bien calé (plage);;bien calé de 26:56 à 27:40;los-delincuentes_suite_hybride_2026-12-15.srt
+00:23:52,926;00:23:54,666;Vení, seguime.;réelle;;réelle, à garder;los-delincuentes_suite_hybride_2026-12-15.srt
