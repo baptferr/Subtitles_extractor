@@ -254,11 +254,25 @@ def _seconde_chance(segment, audio, guide, meta, appareil, trop_tot):
 
     Gardée si wav2vec2 y entend nettement mieux le texte ; si la première position violait
     la borne basse, il suffit qu'il l'entende à peu près aussi bien.
+    Sans succès, un second essai se limite à FENETRE_COURTE après la fin Whisper : la fenêtre
+    large contient souvent la réplique suivante, sur laquelle le réalignement retombe
+    (« ¿Investigación de qué? » tirée sur « De esto de la cadena… »).
     """
+    for marge in (FENETRE, FENETRE_COURTE):
+        essai = _realigner_seule(segment, audio, guide, meta, appareil, marge)
+        if essai and essai["accord"] >= segment["accord"] + (-0.1 if trop_tot else 0.1):
+            return essai | ({"fenetre_courte": True} if marge == FENETRE_COURTE else {})
+    return None
+
+
+FENETRE_COURTE = 0.5  # s : second essai de la seconde chance
+
+
+def _realigner_seule(segment, audio, guide, meta, appareil, marge):
     import whisperx
 
     debut = max(0.0, segment["whisper"][0] - AVANCE_MAX)
-    fin = min(len(audio) / TAUX, segment["whisper"][1] + FENETRE)
+    fin = min(len(audio) / TAUX, segment["whisper"][1] + marge)
     guide.debut, guide.approche = debut, False
     mots = whisperx.align([{"start": debut, "end": fin, "text": segment["text"]}], guide, meta, audio,
                           appareil, return_char_alignments=False)["word_segments"]
@@ -268,11 +282,8 @@ def _seconde_chance(segment, audio, guide, meta, appareil, trop_tot):
         return None
     a, b = min(debuts), max(fins)
     entendu = guide.texte_entendu(a - debut - 0.2, b - debut + 0.2, fin - debut)
-    score = accord(segment["text"], entendu)
-    if score < segment["accord"] + (-0.1 if trop_tot else 0.1):
-        return None
-    return {**segment, "start": a, "end": b, "words": mots, "entendu": entendu, "accord": score,
-            "seconde_chance": True}
+    return {**segment, "start": a, "end": b, "words": mots, "entendu": entendu,
+            "accord": accord(segment["text"], entendu), "seconde_chance": True}
 
 
 def zones_parole(audio, seuil=0.5, silence_ms=300, marge_ms=50):
@@ -295,12 +306,30 @@ MOTS_MURMURE = 2     # nombre de mots minimal d'un murmure gardé
 # Les deux modèles hallucinent parfois la même chose sur la musique (« ¿Qué pasa? », « y ») :
 # la confirmation ne protège que si wav2vec2 entend au moins un peu le texte.
 SEUIL_CONFIRME = 0.4
+# Réplique courte tirée loin de sa place Whisper par l'alignement, sur un bruit voisin
+# (« ¡Ven! » +29 s sur des pas, « Gracias. » −29 s) : retirée si wav2vec2 l'entend mal.
+DERIVE_MAX = 10.0    # s entre le début aligné et la fin Whisper
+# Whisper est souvent en avance, rarement en retard : une réplique tirée avant son début
+# Whisper est suspecte plus tôt (« Gracias. » de fin de bloc tiré 4,7 s en arrière).
+RECUL_MAX = 3.0
+# « Gracias. » seul est l'hallucination favorite de Whisper (bruit, fin de bloc) : sur le film,
+# les vrais sont entendus par wav2vec2 (accord ≥ 0,93), les faux jamais (≤ 0,5).
+SEUIL_GRACIAS = 0.7
+MOTS_DERIVE = 2      # nombre de mots au plus
 
 
 def _formule(texte):
     propre = re.sub(r"[^a-zñ ]", "", unicodedata.normalize("NFD", texte.casefold()).replace("\u0301", ""))
     propre = " ".join(propre.split())
     return any(propre.startswith(h) or propre == h for h in HALLUCINATIONS)
+
+
+def _derivee(s):
+    w = s.get("whisper")
+    # Hors de la plage Whisper, qui peut durer 15 s (« ¿Qué hace? », réelle, en fin de plage).
+    return bool(w) and (s["start"] - w[1] > DERIVE_MAX or w[0] - s["start"] > RECUL_MAX) and s.get("accord", 1.0) <= SEUIL_SILENCE \
+        and not any(c.isdigit() for c in s["text"]) \
+        and len([m for m in s["text"].split() if _lettres(m)]) <= MOTS_DERIVE
 
 
 def rogner(segments, zones, avant=0.15, apres=0.25):
@@ -315,13 +344,16 @@ def rogner(segments, zones, avant=0.15, apres=0.25):
     l'accord atteint SEUIL_CONFIRME), ou
     s'il a au moins MOTS_MURMURE mots à moins de VOISINAGE s d'une parole (murmure).
     Sans alignement (pas d'accord), il est gardé.
+    Une réplique courte et mal entendue tirée à plus de DERIVE_MAX s de sa place Whisper
+    est retirée, parole ou non.
     Renvoie les segments et les textes retirés.
     """
     sortie, retires = [], []
     for s in segments:
         a, b = s["start"], s["end"]
         touchees = [(c, d) for c, d in zones if d > a and c < b]
-        if _formule(s["text"]):
+        if _formule(s["text"]) or _derivee(s) or \
+                (_lettres(s["text"]) in ("gracias", "muchasgracias") and s.get("accord", 1.0) < SEUIL_GRACIAS):
             retires.append(s["text"])
             continue
         if not touchees:
@@ -364,6 +396,39 @@ def retirer_doublons(segments):
     return gardes, retires
 
 
+CHEVAUCHEMENT = 0.5   # part d'une réplique posée sur une autre au-delà de laquelle elle est mal placée
+SEUIL_VOISINE = 0.8   # accord d'une voisine jugée bien placée
+# Ou tirée loin de sa place Whisper (« Vamos a entrar » +5,7 s, sur le début de la réplique suivante).
+ECART_REPLACE = 1.5   # s entre le début aligné et le début Whisper
+FENETRE_REPLACE = 5.0 # s : une place Whisper plus longue n'est pas assez précise pour y revenir
+
+
+def ramener_sur_whisper(segments, loin=True):
+    """Remettre à sa place Whisper une réplique mal entendue posée sur une voisine bien entendue.
+
+    « ¿De qué? » finissait sur « Del dinero… » (accord 0,97), affiché 0,07 s, alors que sa place
+    Whisper tombait dans le silence entre les deux répliques. De même pour une réplique mal
+    entendue tirée à plus de ECART_REPLACE s de sa place, si `loin` : pas pour le second modèle de
+    l'hybride, dont les heures Whisper sont souvent fausses de plusieurs secondes (« De nada »
+    perdu). Seulement si cette place est libre.
+    """
+    sortie = list(segments)
+    for i, s in enumerate(sortie):
+        w = s.get("whisper")
+        if not w or w[1] <= w[0] or s.get("accord", 1.0) >= SEUIL_REPRISE:
+            continue
+        duree = max(s["end"] - s["start"], 1e-3)
+        posee = any(j != i and o.get("accord", 0) >= SEUIL_VOISINE
+                    and (min(s["end"], o["end"]) - max(s["start"], o["start"])) / duree > CHEVAUCHEMENT
+                    for j, o in enumerate(sortie))
+        eloignee = loin and abs(s["start"] - w[0]) > ECART_REPLACE and w[1] - w[0] <= FENETRE_REPLACE
+        libre = not any(j != i and o["start"] < w[1] and w[0] < o["end"] for j, o in enumerate(sortie))
+        if (posee or eloignee) and libre:
+            sortie[i] = {k: v for k, v in s.items() if k != "words"} | {
+                "start": w[0], "end": w[1], "replacee": True}
+    return sorted(sortie, key=lambda s: s["start"])
+
+
 def aligner_et_nettoyer(segments, blocs, audio, alignement, appareil="cpu", progression=None, ecoute=None,
                         approche=False):
     """Aligner, retirer les répétitions hallucinées, puis réaligner les blocs touchés.
@@ -377,7 +442,7 @@ def aligner_et_nettoyer(segments, blocs, audio, alignement, appareil="cpu", prog
                                            ecoute=ecoute, approche=approche)
     gardes, retires = retirer_doublons(alignes)
     if not retires:
-        return gardes, inchanges, retires
+        return ramener_sur_whisper(gardes, loin=not approche), inchanges, retires
 
     def bloc(debut):
         return next((k for k, (a, b) in enumerate(blocs) if a <= debut < b), len(blocs) - 1)
@@ -388,4 +453,4 @@ def aligner_et_nettoyer(segments, blocs, audio, alignement, appareil="cpu", prog
     refaits, _ = aligner_par_blocs(a_refaire, [blocs[k] for k in sorted(touches)], audio, alignement, appareil,
                                    ecoute=ecoute, approche=approche)
     sortie = [s for s in gardes if bloc(s["whisper"][0]) not in touches] + refaits
-    return sorted(sortie, key=lambda s: s["start"]), inchanges, retires
+    return ramener_sur_whisper(sortie, loin=not approche), inchanges, retires

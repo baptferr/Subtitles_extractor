@@ -5,7 +5,8 @@
      boucles d'hallucination reprises ;
   2. alignement mot à mot wav2vec2 sur CPU : le calage, guidé par ce que wav2vec2 entend,
      puis contrôle croisé (réplique déplacée ou retirée si wav2vec2 ne l'entend pas) ;
-  3. rognage sur la parole détectée par Silero ;
+  3. rognage sur la parole détectée par Silero, puis recherche des répliques oubliées par
+     Whisper (parole sans sous-titre, retranscrite et confirmée par wav2vec2) ;
   4. mise en forme (deux lignes, durées de lecture), puis SRT.
 
 Sans film en argument, une fenêtre permet de tout régler à la main.
@@ -46,6 +47,8 @@ def analyser(argv):
                    help="Hybride : second modèle Whisper (ex. medium), arbitré par wav2vec2 ; plus long")
     p.add_argument("--sans-reprise", action="store_true", help="Ne pas refaire les blocs qui bouclent")
     p.add_argument("--sans-rognage", action="store_true", help="Ne pas rogner sur la parole Silero")
+    p.add_argument("--sans-oublis", action="store_true",
+                   help="Ne pas chercher les répliques oubliées par Whisper (parole sans sous-titre)")
     p.add_argument("--brut", action="store_true", help="Sans mise en forme (un sous-titre par segment)")
     p.add_argument("--sortie", type=Path, help="Fichier SRT (nom construit d’après les réglages par défaut)")
     p.add_argument("--ecraser", action="store_true", help="Remplacer le SRT s’il existe")
@@ -62,7 +65,7 @@ def analyser(argv):
                  piste=args.piste, langue=args.langue, moteur=args.moteur, taille=args.taille,
                  reprise_boucles=not args.sans_reprise,
                  alignement=None if args.alignement == "aucun" else args.alignement,
-                 rognage=not args.sans_rognage, mise_en_forme=not args.brut, sortie=args.sortie,
+                 rognage=not args.sans_rognage, oublis=not args.sans_oublis, mise_en_forme=not args.brut, sortie=args.sortie,
                  modele_whisper=args.modele, second=args.second)
     if args.second and (not r.alignement or args.second == r.taille):
         p.error("--second demande l'alignement et une taille différente de --taille.")

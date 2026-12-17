@@ -55,6 +55,7 @@ class Reglages:
     reprise_boucles: bool = True
     alignement: str | None = "grand"  # "grand", "base" ou None (étape désactivée)
     rognage: bool = True
+    oublis: bool = True               # retrouver les répliques oubliées (alignement et rognage requis)
     mise_en_forme: bool = True
     sortie: Path | None = None
     modele_whisper: Path | None = field(default=None, repr=False)  # dossier imposé (ligne de commande)
@@ -67,6 +68,10 @@ class Reglages:
     def hybride(self):
         """Le second modèle n'a de sens qu'avec l'alignement : wav2vec2 arbitre entre les deux."""
         return bool(self.second and self.alignement and self.second != self.taille)
+
+    def oublis_actifs(self):
+        """Il faut wav2vec2 pour confirmer une réplique retrouvée, et Silero pour trouver la parole."""
+        return bool(self.oublis and self.alignement and self.rognage)
 
     def modele_alignement(self):
         """Dossier du grand modèle, ou None pour le modèle par défaut de WhisperX."""
@@ -83,6 +88,8 @@ class Reglages:
         morceaux.append(f"align-{self.alignement}" if self.alignement else "sans-align")
         if not self.rognage:
             morceaux.append("sans-rognage")
+        elif self.alignement and not self.oublis:
+            morceaux.append("sans-oublis")
         if not self.mise_en_forme:
             morceaux.append("brut")
         return "_".join(morceaux)
@@ -114,6 +121,7 @@ VITESSES = {
     "alignement|grand": (15, 0.45, True),  # guidé + seconde chance
     "alignement|base": (5, 0.16, False),
     "rognage": (1, 0.004, True),
+    "oublis": (40, 0.035, False),  # Whisper rechargé, puis quelques secondes par zone libre
     "mise_en_forme": (0, 0.0005, True),
 }
 PART_ALIGNEMENT_SECOND = 0.5  # alignement du second modèle, rapporté à celui du premier
@@ -155,6 +163,7 @@ def cles_etapes(r):
         "second_modele": f"transcription|{r.moteur}|{r.second}",
         "alignement": f"alignement|{r.alignement}",
         "rognage": "rognage",
+        "oublis": "oublis",
         "mise_en_forme": "mise_en_forme",
     }
 
@@ -168,7 +177,7 @@ def estimer(r, duree_audio):
     sortie.append(("transcription", transcription, mesure))
     sortie.append(("reprise_boucles", REPRISE_BOUCLES * taux * duree_audio if r.reprise_boucles else 0, False))
     for etape, active in [("alignement", r.alignement), ("rognage", r.rognage),
-                          ("mise_en_forme", r.mise_en_forme)]:
+                          ("oublis", r.oublis_actifs()), ("mise_en_forme", r.mise_en_forme)]:
         charge, taux, mesure = vitesse(cles[etape]) if active else (0, 0, True)
         sortie.append((etape, charge + taux * duree_audio, mesure))
     # Hybride : la seconde transcription tourne sur le GPU pendant l'alignement de la première

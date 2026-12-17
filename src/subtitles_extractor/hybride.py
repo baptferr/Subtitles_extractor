@@ -20,6 +20,10 @@ DEPLACEMENT = 15.0 # s : même réplique placée ailleurs par le principal (doub
 ECART_POSITION = 0.5  # s : en deçà, deux positions de la même réplique sont jugées identiques
 RETRAIT_MAX = 20   # au-delà, une réplique est rarement hallucinée : jamais retirée
 RETRAIT = 0.25     # accord en dessous duquel une réplique du principal seul est retirée
+# Le second place la réplique sur le début Whisper du principal, le principal l'a tirée plus loin :
+# une avance d'accord moindre suffit pour reprendre la position du second (« No, no sabía nada. »).
+ECART_WHISPER = 1.0   # s : écart du principal à son début Whisper jugé suspect
+MARGE_WHISPER = 0.1
 
 
 def _presence(cherche, texte):
@@ -107,7 +111,10 @@ def fusionner(principal, second):
             continue
         t = min(jumeaux, key=lambda t: abs(t["start"] - s["start"]))
         s = {**s, "confirme": True}
-        if abs(t["start"] - s["start"]) > ECART_POSITION and t.get("accord", 0) >= s.get("accord", 0) + MARGE \
+        w = s.get("whisper")
+        sur_whisper = bool(w) and abs(s["start"] - w[0]) > ECART_WHISPER and abs(t["start"] - w[0]) <= ECART_POSITION
+        marge = MARGE_WHISPER if sur_whisper else MARGE
+        if abs(t["start"] - s["start"]) > ECART_POSITION and t.get("accord", 0) >= s.get("accord", 0) + marge \
                 and len(_lettres(s["text"])) >= LETTRES_MIN:
             compte_rendu.append(("recalée", f"{s['text']} ({t['start'] - s['start']:+.1f} s)", s["start"]))
             s = {k: v for k, v in s.items() if k != "words"}  # Mots du principal : plus à leur place.

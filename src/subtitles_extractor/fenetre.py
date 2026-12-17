@@ -79,19 +79,20 @@ def choisir_reglages(film=None):
     etapes = ttk.LabelFrame(cadre, text="Étapes et temps de calcul estimés", padding=8)
     etapes.grid(row=3, column=0, columnspan=3, sticky="ew", pady=(10, 0))
     etapes.columnconfigure(1, weight=1)
-    reprise, aligner, rogner, former = (tk.BooleanVar(value=True) for _ in range(4))
+    reprise, aligner, rogner, oublis, former = (tk.BooleanVar(value=True) for _ in range(5))
     hybride = tk.BooleanVar(value=False)
     modele_alignement = tk.StringVar(value="grand")
     taille_second = tk.StringVar(value="medium")
     temps = {nom: tk.StringVar() for nom in
-             ["transcription", "reprise_boucles", "alignement", "second_modele", "rognage", "mise_en_forme",
-              "total"]}
+             ["transcription", "reprise_boucles", "alignement", "second_modele", "rognage", "oublis",
+              "mise_en_forme", "total"]}
     lignes = [
         ("transcription", None, "1. Transcription Whisper (toujours appliquée)"),
         ("reprise_boucles", reprise, "    Reprise des blocs qui bouclent (seulement s’il y en a)"),
         ("alignement", aligner, "2. Alignement mot à mot guidé + contrôle croisé"),
         ("second_modele", hybride, "    Hybride : second modèle Whisper, wav2vec2 arbitre (plus long)"),
         ("rognage", rogner, "3. Rognage sur la parole détectée (Silero)"),
+        ("oublis", oublis, "    Répliques oubliées par Whisper (alignement et rognage requis)"),
         ("mise_en_forme", former, "4. Mise en forme : 2 lignes, durée de lecture"),
     ]
     for ligne, (nom, variable, libelle) in enumerate(lignes):
@@ -104,12 +105,12 @@ def choisir_reglages(film=None):
     menu_alignement.grid(row=2, column=2, sticky="e", padx=6)
     menu_second = ttk.Combobox(etapes, textvariable=taille_second, width=28, state="readonly")
     menu_second.grid(row=3, column=2, sticky="e", padx=6)
-    ttk.Separator(etapes).grid(row=6, column=0, columnspan=4, sticky="ew", pady=4)
-    ttk.Label(etapes, text="Total estimé", font=("Segoe UI", 9, "bold")).grid(row=7, column=0, sticky="w")
+    ttk.Separator(etapes).grid(row=7, column=0, columnspan=4, sticky="ew", pady=4)
+    ttk.Label(etapes, text="Total estimé", font=("Segoe UI", 9, "bold")).grid(row=8, column=0, sticky="w")
     ttk.Label(etapes, textvariable=temps["total"], font=("Segoe UI", 9, "bold"), width=14,
-              anchor="e").grid(row=7, column=3, sticky="e")
+              anchor="e").grid(row=8, column=3, sticky="e")
     ttk.Label(etapes, text="≈ : vitesse pas encore mesurée sur ce PC (chaque exécution l’enregistre)",
-              foreground="gray").grid(row=8, column=0, columnspan=4, sticky="w", pady=(4, 0))
+              foreground="gray").grid(row=9, column=0, columnspan=4, sticky="w", pady=(4, 0))
 
     # --- Sortie et boutons
     sortie = tk.StringVar()
@@ -131,7 +132,8 @@ def choisir_reglages(film=None):
         if etat["film"] is None:
             raise ValueError("Choisis un film.")
         r = Reglages(film=etat["film"], langue=langue.get(), moteur=moteur.get(), taille=taille.get(),
-                     reprise_boucles=reprise.get(), rognage=rogner.get(), mise_en_forme=former.get(),
+                     reprise_boucles=reprise.get(), rognage=rogner.get(), oublis=oublis.get(),
+                     mise_en_forme=former.get(),
                      alignement=noms_alignement.get(modele_alignement.get()) if aligner.get() else None,
                      second=taille_second.get() if hybride.get() and aligner.get() else None)
         if not piste.get().isdigit():
@@ -183,7 +185,8 @@ def choisir_reglages(film=None):
             total += valeur
             actif = {"reprise_boucles": r.reprise_boucles, "alignement": r.alignement,
                      "second_modele": r.hybride(),
-                     "rognage": r.rognage, "mise_en_forme": r.mise_en_forme}.get(nom, True)
+                     "rognage": r.rognage, "oublis": r.oublis_actifs(),
+                     "mise_en_forme": r.mise_en_forme}.get(nom, True)
             prefixe = "≤ " if nom == "reprise_boucles" else ""
             temps[nom].set(f"{prefixe}{hms(valeur)}{'' if mesure else ' ≈'}" if actif else "—")
         temps["total"].set(hms(total))
@@ -212,7 +215,7 @@ def choisir_reglages(film=None):
         fenetre.destroy()
 
     lancer.configure(command=confirmer)
-    for variable in (mode, debut, duree, piste, langue, moteur, taille, reprise, aligner, rogner, former,
+    for variable in (mode, debut, duree, piste, langue, moteur, taille, reprise, aligner, rogner, oublis, former,
                      modele_alignement, hybride, taille_second):
         variable.trace_add("write", actualiser)
     if film:

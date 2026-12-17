@@ -30,8 +30,12 @@ def _temps_mots(segment):
         # L'alignement CTC étire parfois un mot sur un bruit ou une musique voisine.
         # Un premier mot trop long commence trop tôt ; les autres finissent trop tard.
         limite = 0.4 + 0.1 * len(m["word"])
+        # Un mot seul est premier et dernier : Whisper départage (Vení étirée de 31:11 à 31:22).
         if fin - debut > limite:
-            if i == 0:
+            seul = len(mots) == 1 and segment.get("whisper")
+            if seul and abs(debut - seul[0]) <= abs(fin - seul[1]):
+                fin = debut + limite
+            elif i == 0:
                 debut = fin - limite
             else:
                 fin = debut + limite
@@ -66,7 +70,9 @@ def _decouper(mots):
         if courant and (len(texte) > LIGNES * CAR_LIGNE or essai[-1][1] - essai[0][0] > DUREE_MAX):
             # Reculer jusqu'à la dernière ponctuation du groupe courant, si elle est assez loin.
             coupe = max((k + 1 for k, m in enumerate(courant) if m[2][-1:] in ",.;:!?…"), default=0)
-            if coupe < len(courant) // 2:
+            # Pas de ponctuation (coupe nulle), ou trop tôt : couper avant le nouveau mot. Sans le
+            # test de nullité, un mot seul suivi d'un mot à plus de DUREE_MAX donnait un groupe vide.
+            if coupe == 0 or coupe < len(courant) // 2:
                 coupe = len(courant)
             groupes.append(courant[:coupe])
             courant = courant[coupe:]

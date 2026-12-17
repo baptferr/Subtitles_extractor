@@ -55,7 +55,7 @@ def executer(r):
     temps = {}
     debut_calcul = perf_counter()
 
-    # 1. Transcription (obligatoire), reprise des boucles comprise si elle est active.
+    # 1. Transcription (obligatoire), reprise des boucles et des formules si elle est active.
     t = perf_counter()
     decoder = charger_whisper(r.moteur, r.dossier_whisper())
     chargement = perf_counter() - t
@@ -137,17 +137,36 @@ def executer(r):
                     json.dumps({"principal": sous_titres, "second": autres}, ensure_ascii=False, default=float),
                     encoding="utf-8")
             sous_titres, decisions = fusionner(sous_titres, autres)
-        del alignement, ecoute
+        del ecoute
     elif fil:
         attendre_second()  # Sans alignement, pas d'arbitre : le second modèle n'est pas utilisé.
 
     # 3. Rognage sur la parole Silero (optionnel).
     if r.rognage:
         t = perf_counter()
-        sous_titres, sans_parole = rogner(sous_titres, zones_parole(audio))
+        zones = zones_parole(audio)
+        sous_titres, sans_parole = rogner(sous_titres, zones)
         retires += [f"{texte} (aucune parole détectée)" for texte in sans_parole]
         temps["Rognage Silero"] = perf_counter() - t
         enregistrer_vitesse(cles["rognage"], 0, temps["Rognage Silero"], duree)
+
+    # 3 bis. Répliques oubliées par Whisper : parole Silero sans sous-titre, retranscrite avec du
+    # contexte, gardée si wav2vec2 l'entend (optionnel ; alignement et rognage requis).
+    retrouvees = []
+    if r.oublis_actifs():
+        from .oublis import retrouver
+
+        t = perf_counter()
+        decoder = charger_whisper(r.moteur, r.dossier_whisper())
+        chargement = perf_counter() - t
+        suivi = Avancement("Répliques oubliées", duree)
+        retrouvees, examinees = retrouver(sous_titres, zones, audio, decoder, alignement, r.langue, progression=suivi)
+        temps["Répliques oubliées"] = chargement + suivi.fin()
+        enregistrer_vitesse(cles["oublis"], chargement, temps["Répliques oubliées"] - chargement, duree)
+        del decoder
+        sous_titres = sorted(sous_titres + retrouvees, key=lambda s: s["start"])
+    if r.alignement:
+        del alignement
 
     # 4. Mise en forme (optionnelle).
     if r.mise_en_forme:
@@ -169,7 +188,9 @@ def executer(r):
         print(f"Retirée (non entendue par wav2vec2) : {texte}")
     for decision, texte, heure in decisions:
         print(f"Hybride, {decision} vers {duree_hms(r.origine + r.debut + heure)} : {texte}")
+    for s in retrouvees:
+        print(f"Retrouvée vers {duree_hms(r.origine + r.debut + s['start'])} : {s['text']}")
     for heure, texte in avis:
-        print(f"Boucle vers {duree_hms(r.origine + r.debut + heure)} : {texte}")
+        print(f"Reprise vers {duree_hms(r.origine + r.debut + heure)} : {texte}")
     print(f"SRT : {sortie}")
     return sortie

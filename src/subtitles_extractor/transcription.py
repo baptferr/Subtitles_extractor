@@ -1,4 +1,5 @@
-"""Transcription Whisper OpenVINO par blocs de 30 s, avec reprise des boucles d'hallucination.
+"""Transcription Whisper OpenVINO par blocs de 30 s, avec reprise des boucles d'hallucination
+et des formules de vidéos en ligne (« Gracias por ver el video »).
 
 Les horodatages de Whisper ne servent qu'à ranger le texte dans son bloc : le calage
 fin vient ensuite de l'alignement (alignement.py).
@@ -16,6 +17,12 @@ SEUIL_MOT = 10  # même mot répété ce nombre de fois de suite = boucle
 # Découpages essayés quand Whisper boucle sur un bloc : déplacer les coupes change
 # le contexte audio de chaque appel, ce qui suffit le plus souvent à rompre la boucle.
 DECOUPAGES = [(1 / 2,), (1 / 3,), (2 / 3,), (1 / 3, 2 / 3)]
+# Whisper remplace parfois tout un dialogue par une formule apprise sur les vidéos en ligne
+# (film entier, 15:12–15:27 : « Gracias por ver el video » sur une réplique). Silero ne s'y
+# fie pas : un dialogue faible lui échappe. Tout bloc qui contient une telle formule est refait ;
+# sur de la musique, la formule revient et sera retirée plus tard (alignement.rogner).
+# Une dizaine de blocs par film : quelques minutes de calcul au plus.
+FORMULE_MIN = 1.0  # s : durée minimale d'une formule pour refaire le bloc
 
 
 def charger_whisper(moteur, chemin_modele):
@@ -115,25 +122,46 @@ def sans_boucles(segments):
     return gardes, retires
 
 
-def transcrire_bloc(decoder, audio, debut, fin, langue, reprendre=True):
-    """Renvoie [(début, fin, segments)] en échantillons, et un avis (heure, texte) en cas de boucle.
+def formule(segments):
+    """Heure (s) de la première formule de vidéo en ligne (« Gracias por ver el video »,
+    « Suscríbete »…) d'au moins FORMULE_MIN, ou None. « Música » est laissée : elle désigne
+    bien de la musique."""
+    from .alignement import _formule
 
-    Si Whisper boucle, le bloc est refait avec d'autres coupes (DECOUPAGES). Si aucune ne
-    suffit, le premier essai est gardé sans ses segments en boucle, qui sont signalés :
-    mieux vaut un sous-titre manquant qu'un sous-titre faux.
+    for a, b, texte in segments:
+        if b - a >= FORMULE_MIN and _formule(texte) and "musica" not in _mots(texte.replace("ú", "u")):
+            return a
+    return None
+
+
+def transcrire_bloc(decoder, audio, debut, fin, langue, reprendre=True):
+    """Renvoie [(début, fin, segments)] en échantillons, et un avis (heure, texte) en cas de boucle
+    ou de formule de vidéo en ligne.
+
+    Le bloc est alors refait avec d'autres coupes (DECOUPAGES). Si aucune ne suffit, pour une
+    boucle, le premier essai est gardé sans ses segments en boucle, qui sont signalés :
+    mieux vaut un sous-titre manquant qu'un sous-titre faux. Une formule restante est
+    retirée plus tard (alignement.rogner).
     """
     segments = decoder_fenetre(decoder, audio, debut, fin, langue)
     heure = boucle(segments)
-    if heure is None:
+    apprise = None if heure is not None else formule(segments)
+    if heure is None and apprise is None:
         return [(debut, fin, segments)], None
     if not reprendre:
+        if heure is None:
+            return [(debut, fin, segments)], None
         return [(debut, fin, segments)], (heure, "boucle détectée, gardée telle quelle (reprise désactivée)")
+    probleme = "boucle" if heure is not None else "formule de vidéo en ligne"
     for fractions in DECOUPAGES:
         coupes = [debut] + [creux(audio, debut + int((fin - debut) * f)) for f in fractions] + [fin]
         parties = [(a, b, decoder_fenetre(decoder, audio, a, b, langue)) for a, b in zip(coupes, coupes[1:])]
-        if all(boucle(s) is None for _, _, s in parties):
+        if all(boucle(s) is None and formule(s) is None for _, _, s in parties):
             libelle = " et ".join(f"{f:.0%}" for f in fractions)
-            return parties, (heure, f"boucle corrigée en coupant le bloc à {libelle}")
+            return parties, (heure if heure is not None else apprise,
+                             f"{probleme} corrigée en coupant le bloc à {libelle}")
+    if heure is None:  # Formule persistante : de la musique, le plus souvent. Pas d'avis.
+        return [(debut, fin, segments)], None
     gardes, retires = sans_boucles(segments)
     extrait = " | ".join(t[:40] for _, _, t in retires[:3])
     return [(debut, fin, gardes)], (heure, f"boucle persistante : {len(retires)} segment(s) retiré(s), "
@@ -142,7 +170,7 @@ def transcrire_bloc(decoder, audio, debut, fin, langue, reprendre=True):
 
 def transcrire(decoder, audio, langue, progression=None, reprendre=True):
     """Renvoie (segments, blocs, avis) : segments [(début, fin, texte)] et blocs [(début, fin)]
-    en secondes, avis [(heure, texte)] sur les boucles rencontrées."""
+    en secondes, avis [(heure, texte)] sur les boucles et formules corrigées."""
     segments, blocs, avis = [], [], []
     for debut, fin in blocs_audio(audio, DUREE_BLOC * TAUX):
         parties, note = transcrire_bloc(decoder, audio, debut, fin, langue, reprendre)
